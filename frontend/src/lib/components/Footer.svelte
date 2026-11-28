@@ -32,7 +32,13 @@
     </li>
     <li>
       <!-- Without a number, a plain link keeps the status page reachable. -->
-      <ExternalLink href={STATUS_PAGE_URL}>
+      <!-- Better Stack's headline figure covers its 90-day history, so the numbers differ. -->
+      <ExternalLink
+        href={STATUS_PAGE_URL}
+        title={uptime
+          ? `Uptime over the last ${uptime.days} days. The status page averages up to 90 days.`
+          : undefined}
+      >
         {#if uptime}
           <span class="label">uptime</span>
           {formatUptime(uptime.percent)}% ({uptime.days}d)
