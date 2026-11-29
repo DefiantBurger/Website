@@ -162,7 +162,7 @@ The backend is intentionally lightweight. Most transformation and presentation l
 
 The VM has no open web ports. `cloudflared` dials out to Cloudflare, and Nginx and Flask listen only on `127.0.0.1`. The only inbound firewall rule allows SSH from Google's IAP range. That means:
 
-- the origin can't be reached directly, so every request passes through Cloudflare's WAF and rate-limit rules,
+- the origin can't be reached directly, so every request passes through Cloudflare's edge and its DDoS protection first,
 - there's no origin certificate to manage,
 - Cloudflare-set headers such as `CF-Connecting-IP` can be trusted for rate limiting and the About You page.
 
@@ -364,6 +364,7 @@ Key practices in the current implementation:
 
 - no open web ports: all traffic arrives through the Cloudflare Tunnel
 - HTTPS enforced by Cloudflare, plus an Nginx redirect and HSTS
+- an enforced Content Security Policy that allows no inline scripts
 - DNSSEC, CAA records limiting which authorities can issue certificates, and a `p=reject` DMARC policy
 - CORS enabled only in development; production is same-origin
 - Markdown sanitized at build time; message-board text stripped of control and invisible characters and rendered as plain text
@@ -374,7 +375,6 @@ Key practices in the current implementation:
 
 Areas to strengthen:
 
-- enforce the Content Security Policy (currently report-only)
 - move Terraform state to an encrypted remote backend
 - tighten the systemd sandbox further (kernel, namespace, and system-call restrictions)
 
@@ -383,4 +383,4 @@ Areas to strengthen:
 1. Run the browser smoke test and accessibility scan in CI, not just locally.
 2. Add a QR code to File Share for moving the access key to a phone.
 3. Move Terraform state to a remote encrypted backend and upgrade to Cloudflare provider v5, which can also manage Email Routing.
-4. Expand write-ups with screenshots, interactive demos embedded in the text, and deeper implementation notes per project.
+4. Expand write-ups with screenshots, more interactive demos embedded in the text, and deeper implementation notes per project.

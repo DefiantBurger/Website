@@ -33,7 +33,7 @@ flowchart LR
 
 - `frontend/`: SPA, page components, per-utility logic in `src/lib/<utility>/`, site content in `src/content/` (project Markdown, scheduler data), build-time Vite plugins in `plugins/`.
 - `backend/`: Flask app (`app/`), tests.
-- `infrastructure/`: Terraform and the VM startup script. `infrastructure/vm/` holds the files the script installs: the release deploy script, systemd units, Nginx config, sudoers rule, apt, sysctl and rsyslog settings, and the guest agent config.
+- `infrastructure/`: Terraform and the VM startup script. `infrastructure/vm/` holds the files the script installs: the release deploy script, systemd units, Nginx config, firewall rules, sudoers rule, apt, sysctl and rsyslog settings, and the guest agent config.
 - `.github/workflows/`: `test.yaml` ([Development](./DEVELOPMENT.md#ci)) and the manual `deploy.yaml` ([Infrastructure](./INFRASTRUCTURE.md#deploy-workflow)).
 - `documentation/`: these docs.
 - `scripts/`: dev, test, format, doc-check, icon and deploy scripts, run through the root `justfile` ([Development](./DEVELOPMENT.md#scripts)).

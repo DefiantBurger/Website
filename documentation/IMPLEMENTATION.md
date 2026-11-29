@@ -8,7 +8,7 @@ How the code is organized. Running and testing it is in [Development](./DEVELOPM
 | --- | --- |
 | `main.py` | Builds the app and starts the dev server or Waitress based on `FLASK_ENV`. In production Waitress trusts only Nginx's `X-Forwarded-For`/`-Proto`, so `request.remote_addr` is the visitor's IP; `main.py` also logs each request (Waitress has no access log) and starts the file-share expiry sweeper. |
 | `app/__init__.py` | `create_app()`: requires `SECRET_KEY`, caps request bodies at `MAX_FILE_BYTES` + 1 MiB (~81 MB), enables CORS in development (`flask-cors` is a dev dependency), registers the `views` blueprint, and returns every HTTP error, 500s included, as JSON `{"error": ...}`. |
-| `app/views.py` | All routes and the client-IP/Cloudflare-header helpers. Turns any `ApiError` into a JSON `{error}` response. |
+| `app/views.py` | All routes and the Cloudflare location-header helpers. Turns any `ApiError` into a JSON `{error}` response. |
 | `app/errors.py` | `ApiError(message, status_code)`, the base for `FileShareError` and `MessageBoardError`. |
 | `app/fileshare.py` | File-share storage, expiry, and eviction (the browser encrypts; see [Utilities](./UTILITIES.md#file-share)). |
 | `app/messageboard.py` | Message sanitizing, in-memory store, rate limiter. |
@@ -64,7 +64,7 @@ A terminal panel docked to the bottom of every page, opened with `` ` `` or `/` 
 
 ### API Clients
 
-`src/lib/api.ts` has `apiFetch` (throws `ApiError` with the backend's `{ error }` message on non-2xx), `apiJson` (also rejects non-JSON responses), and `errorMessage`; each feature's client in `src/lib/<feature>/` builds on them. Non-JSON error bodies (e.g. Nginx HTML pages) are never shown; users get a status-based message instead.
+`src/lib/api.ts` has `apiFetch` (throws `ApiError` with the backend's `{ error }` message on non-2xx), `apiJson` (also rejects non-JSON responses), and `errorMessage`; each feature's client in `src/lib/<feature>/` builds on them. Other error bodies (e.g. Nginx's HTML pages) are never shown, apart from short plain-text ones; users get a status-based message instead.
 
 Requests go through `fetchWithTimeout` (`lib/fetchTimeout.ts`), which gives up if response headers take over 15 s; bodies aren't timed, so slow downloads finish. File Share uploads use `postWithProgress` (`lib/postWithProgress.ts`) instead, since `fetch` can't report upload progress: it fails if no progress arrives for 30 s while sending, or if the response takes too long once the body is sent.
 

@@ -13,7 +13,7 @@ Scripts live in `scripts/` (Terraform's stay in `infrastructure/`), and the root
 | `just format` | `format.sh` | Formats every file (Ruff + Prettier). |
 | `just check-docs` | `check-docs.sh` | Checks that links between docs resolve, and that doc names and headings mentioned in code still exist. |
 | `just icons` | `gen-icons.sh` | Regenerates the PNG/ICO icons from `frontend/public/favicon.svg` ([details](./IMPLEMENTATION.md#routing)). |
-| `just deploy` | `deploy.sh` | Asks for confirmation, then deploys `origin/main` ([Runbook](./RUNBOOK.md#ship-a-change)). |
+| `just deploy` | `deploy.sh` | Deploys `origin/main` and follows the run ([Runbook](./RUNBOOK.md#ship-a-change)). |
 | `just tf <args>` | `infrastructure/tf.sh` | Terraform with the Cloudflare token loaded ([Infrastructure](./INFRASTRUCTURE.md)). |
 | `just ssh [args]` | `infrastructure/ssh.sh` | Shell or command on the VM ([Runbook](./RUNBOOK.md#verify-service-health)). |
 | `just test-infra` | `infrastructure/test/run.sh` | The [VM script tests](#vm-script-tests). |
@@ -45,7 +45,7 @@ just check-docs                          # doc links
 ```
 
 - **`just test`** continues past failures and prints a pass/fail summary (exit 1 if any failed). For the browser checks it reuses dev servers already on :5000/:5173, or starts `dev.sh` itself (log in `$TMPDIR/test-sh-dev.log`).
-- **Config:** Ruff in `backend/pyproject.toml`; Prettier and ESLint in `frontend/.prettierrc.json` and `frontend/eslint.config.js` (`eslint-config-prettier` keeps them from conflicting). Prettier covers all of `frontend/` except `dist/`, the lockfile, and the generated course catalog, project Markdown included.
+- **Config:** Ruff in `backend/pyproject.toml`; Prettier and ESLint in `frontend/.prettierrc.json` and `frontend/eslint.config.js` (`eslint-config-prettier` keeps them from conflicting). Prettier covers all of `frontend/` except `dist/`, the lockfile, and the scheduler's catalog and default plan, project Markdown included.
 - **Backend tests** (`backend/tests/`) get a temporary instance directory per test (`conftest.py`), so they never touch real file-share storage. A test that builds its own app should pass `instance_path` too, since creating an app empties its file-share directory.
 - **Unit tests** (`frontend/tests/unit/*.test.ts`) use Node's built-in runner and cover pure logic only: code using runes (`.svelte.ts`) or `import.meta.env` can't load outside Vite, so keep testable logic in plain `.ts` modules. `tests/unit/resolve-ts.ts` lets Node resolve the source's extensionless imports. A test marked `{ todo }` documents a known bug without failing the suite.
 - **`pnpm smoke`** loads every route and fails on a missing heading, an uncaught exception, a console error, or a 4xx/5xx API response, then checks client-side navigation, trailing-slash redirects, the 404 suggestion, theme persistence, the mobile nav menu, and opening the shell to run `cd`.
