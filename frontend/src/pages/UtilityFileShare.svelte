@@ -33,7 +33,7 @@
       const files = Array.from(event.clipboardData?.files ?? []);
       if (files.length > 0) {
         event.preventDefault();
-        fs.addFiles(files);
+        fs.pasteFiles(files);
       }
     };
     window.addEventListener('hashchange', onHashChange);

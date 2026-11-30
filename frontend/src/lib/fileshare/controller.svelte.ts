@@ -14,6 +14,7 @@ import {
 } from './api';
 import { deriveKey, type FileShareKey } from './crypto';
 import { downloadLink, keyFromHash } from './link';
+import { pastedFileNames } from './pasteNames';
 
 /** The File Share page's state and actions, so the page itself is only layout. */
 export class FileShareController {
@@ -62,13 +63,23 @@ export class FileShareController {
     this.send.reset();
   }
 
-  /** Add to the selection, e.g. from a paste. */
-  addFiles(files: Iterable<File>): void {
+  /** Add pasted files to the selection, renamed so no two share a name. */
+  pasteFiles(files: Iterable<File>): void {
     // The progress bar reads `files`, so the selection can't change mid-upload.
     if (this.send.busy) {
       return;
     }
-    this.setFiles([...this.files, ...files]);
+    const pasted = Array.from(files);
+    const names = pastedFileNames(
+      pasted.map((file) => file.name),
+      this.files.map((file) => file.name),
+    );
+    const renamed = pasted.map((file, i) =>
+      names[i] === file.name
+        ? file
+        : new File([file], names[i], { type: file.type, lastModified: file.lastModified }),
+    );
+    this.setFiles([...this.files, ...renamed]);
   }
 
   async generateKey(): Promise<void> {
