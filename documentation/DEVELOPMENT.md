@@ -62,11 +62,11 @@ It needs Docker, shellcheck, Terraform, uv, and `tf.sh`'s gcloud login (renderin
 
 ### CI
 
-Both workflows set up uv, pnpm, and Node through `.github/actions/setup`. ***Test*** (`test.yaml`) runs on PRs and on pushes to `main` that change more than docs: backend `ruff check`, `ruff format --check`, and `pytest --cov=app` (coverage to Codecov); frontend `lint`, `format:check`, `check`, `test`, and `build`. Lint and format problems only warn. It skips the browser checks, the VM script tests, and `check-docs.sh`. *Deploy* is described under [Infrastructure](./INFRASTRUCTURE.md#deploy-workflow).
+The workflows set up uv, pnpm, and Node through `.github/actions/setup`. ***Test*** (`test.yaml`) runs on PRs and on pushes to `main` that change more than docs: backend `ruff check`, `ruff format --check`, and `pytest --cov=app` (coverage to Codecov); frontend `lint`, `format:check`, `check`, `test`, and `build`. Lint and format problems only warn. It skips the browser checks, the VM script tests, and `check-docs.sh`. *Deploy* is described under [Infrastructure](./INFRASTRUCTURE.md#deploy-workflow).
 
 ## Updating Dependencies
 
-There's no update bot; GitHub's Dependabot security alerts (Security tab, email) are the only notification. Update by hand, then run `just test`:
+Nothing updates automatically. Dependabot security alerts (Security tab, email) flag vulnerable packages right away. For routine drift, the *Outdated* workflow (`outdated.yaml`) runs monthly, or on demand from the Actions tab, and keeps one "Outdated dependencies" issue listing every pin with a newer release: packages, Terraform providers, Actions, and a boot image older than 60 days. `just outdated` prints the same report locally. Update by hand, then run `just test`:
 
 ```bash
 cd frontend && pnpm outdated && pnpm update -i --latest
@@ -75,4 +75,4 @@ cd backend && uv tree --outdated --depth 1 && uv lock --upgrade && uv sync
 
 Both package managers skip releases younger than three days, so a freshly compromised version can't land in a lockfile: `minimumReleaseAge` in `frontend/pnpm-workspace.yaml` and `exclude-newer` under `[tool.uv]` in `backend/pyproject.toml`. To take an urgent fix sooner, exempt that one package (`minimumReleaseAgeExclude: [<name>]` or `exclude-newer-package = { <name> = false }`) and remove the exemption once the release is three days old.
 
-GitHub Actions are pinned by commit SHA in `.github/workflows/` and `.github/actions/`; bump those by hand too.
+GitHub Actions are pinned by commit SHA in `.github/workflows/` and `.github/actions/`; bump those by hand too, keeping the `# vX.Y.Z` comment, which the report reads. Terraform providers update through `versions.tf` and `just tf init -upgrade`, then `just tf plan`.

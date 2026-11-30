@@ -22,6 +22,10 @@ format:
 
 alias fmt := format
 
+# List pinned dependencies, providers, Actions, and boot image with newer releases
+outdated:
+    scripts/outdated.sh
+
 # Check doc links, and doc names/headings cited in code
 check-docs:
     scripts/check-docs.sh

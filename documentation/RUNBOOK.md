@@ -96,8 +96,8 @@ The kernel comes only from the boot image pinned in `main.tf`, since an automati
 
 | Task | When | How |
 | --- | --- | --- |
-| Update dependencies | On a Dependabot security alert (the only notification), and periodically | [Development](./DEVELOPMENT.md#updating-dependencies) |
-| Update the kernel image | Every month or two, or for a kernel security fix | [Update the Kernel](#update-the-kernel) |
+| Update dependencies | On a Dependabot security alert, or when the monthly "Outdated dependencies" issue lists them | [Development](./DEVELOPMENT.md#updating-dependencies) |
+| Update the kernel image | When the "Outdated dependencies" issue flags the image (over 60 days old), or for a kernel security fix | [Update the Kernel](#update-the-kernel) |
 | Bump `Expires` in `frontend/public/.well-known/security.txt` | Yearly; it must stay under a year out (next: before 2027-11-10) | Edit, then [ship](#ship-a-change) |
 | Regenerate the scheduler catalog | Each term | [Utilities](./UTILITIES.md#updating-the-catalog) |
 
