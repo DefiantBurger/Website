@@ -62,6 +62,15 @@ export class FileShareController {
     this.send.reset();
   }
 
+  /** Add to the selection, e.g. from a paste. */
+  addFiles(files: Iterable<File>): void {
+    // The progress bar reads `files`, so the selection can't change mid-upload.
+    if (this.send.busy) {
+      return;
+    }
+    this.setFiles([...this.files, ...files]);
+  }
+
   async generateKey(): Promise<void> {
     try {
       this.sendKey = this.generatedKey = await generateAccessKey();

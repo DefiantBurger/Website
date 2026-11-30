@@ -28,8 +28,20 @@
     void fs.listFromLink();
     // A link pasted into a tab already on this page changes only the hash, without a reload.
     const onHashChange = () => void fs.listFromLink();
+    // Anywhere on the page, so Ctrl+V works without focusing the picker; text pastes pass through.
+    const onPaste = (event: ClipboardEvent) => {
+      const files = Array.from(event.clipboardData?.files ?? []);
+      if (files.length > 0) {
+        event.preventDefault();
+        fs.addFiles(files);
+      }
+    };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('paste', onPaste);
+    };
   });
 </script>
 

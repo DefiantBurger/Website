@@ -7,16 +7,21 @@
   let input = $state<HTMLInputElement | null>(null);
   const totalBytes = $derived(files.reduce((sum, file) => sum + file.size, 0));
 
-  // The input keeps its own FileList, so clear it when the selection is cleared elsewhere.
+  // The input keeps its own FileList, so mirror pasted or cleared selections into it.
   $effect(() => {
-    if (files.length === 0 && input) {
-      input.value = '';
+    if (!input) {
+      return;
     }
+    const transfer = new DataTransfer();
+    for (const file of files) {
+      transfer.items.add(file);
+    }
+    input.files = transfer.files;
   });
 </script>
 
 <div class="picker">
-  <label for={id}>Files</label>
+  <label for={id}>Files <span class="hint">(or paste them)</span></label>
   <input
     {id}
     type="file"
@@ -28,7 +33,10 @@
 
 {#if files.length > 0}
   <div class="selection">
-    <p>{files.length} file{files.length === 1 ? '' : 's'}, {formatBytes(totalBytes)}</p>
+    <div class="summary">
+      <p>{files.length} file{files.length === 1 ? '' : 's'}, {formatBytes(totalBytes)}</p>
+      <button type="button" class="clear" onclick={() => onchange([])}>Clear</button>
+    </div>
     <ul>
       <!-- Keyed by index: picked files can share a name (iOS calls every photo image.jpg). -->
       {#each files as file, index (index)}
@@ -63,8 +71,26 @@
     color: var(--color-text-muted);
   }
 
-  .selection p {
-    margin: 0 0 0.25rem;
+  .hint {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+
+  .summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .summary p {
+    margin: 0;
+  }
+
+  .clear {
+    padding: 0.2rem 0.6rem;
+    font-size: 0.85rem;
   }
 
   .selection ul {
