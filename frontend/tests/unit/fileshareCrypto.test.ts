@@ -13,6 +13,7 @@ import {
   encryptedSize,
   type FileShareKey,
 } from '../../src/lib/fileshare/crypto.ts';
+import { downloadLink, keyFromHash } from '../../src/lib/fileshare/link.ts';
 import { WORDS } from '../../src/lib/fileshare/wordlist.ts';
 
 // Few iterations and 4-byte chunks keep the tests fast; the format is otherwise the real one.
@@ -39,9 +40,9 @@ async function chunks(body: Blob): Promise<Uint8Array[]> {
 
 describe('deriveKey', () => {
   test('matches an independently computed token (PBKDF2 600k, then HKDF "lookup")', async () => {
-    // From Python's hashlib.pbkdf2_hmac and a hand-written HKDF; freezes format v1.
+    // From `openssl kdf` (PBKDF2, then HKDF); freezes format v2.
     const { token } = await deriveKey('correct horse battery staple');
-    assert.equal(token, 'GVcLF0aIeLPw7eqJzCPKIqI4xpOLZLfakLA9ePt6tck');
+    assert.equal(token, 'yRdG42zKYdE6dAg56svbE8DaNY8L3ahX6aAcoPfx1uM');
   });
 
   test('gives the 43-character token the backend expects', async () => {
@@ -179,5 +180,21 @@ describe('generateAccessKey', () => {
     assert.equal(words.length, GENERATED_KEY_WORDS);
     assert.ok(words.every((word) => WORDS.includes(word)));
     assert.notEqual(await generateAccessKey(), key);
+  });
+});
+
+describe('download links', () => {
+  test('round-trip keys with spaces and symbols through the fragment', () => {
+    for (const key of ['apple-tiger-lemon', 'two words', 'a+b&c=d#e', 'café']) {
+      const link = downloadLink('https://example.com/utilities/fileshare', ` ${key} `);
+      assert.ok(link.startsWith('https://example.com/utilities/fileshare#key='));
+      assert.equal(keyFromHash(new URL(link).hash), key);
+    }
+  });
+
+  test('ignore hashes without a key', () => {
+    assert.equal(keyFromHash(''), null);
+    assert.equal(keyFromHash('#plan=x'), null);
+    assert.equal(keyFromHash('#key=%20'), null);
   });
 });

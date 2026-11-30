@@ -15,12 +15,21 @@
   import KeyField from '../lib/fileshare/components/KeyField.svelte';
   import UploadProgressBar from '../lib/fileshare/components/UploadProgressBar.svelte';
   import { FileShareController } from '../lib/fileshare/controller.svelte';
+  import CopyButton from '../lib/fileshare/components/CopyButton.svelte';
   import { routeDefinitions } from '../lib/routeDefinitions';
+  import { SITE_ORIGIN } from '../lib/site';
 
   const fs = new FileShareController();
+  // Always the live site's script, which talks to the live API.
+  const terminalCommand = `curl -fsSL ${SITE_ORIGIN}/fileshare.sh | sh`;
 
   onMount(() => {
     void fs.loadStatus();
+    void fs.listFromLink();
+    // A link pasted into a tab already on this page changes only the hash, without a reload.
+    const onHashChange = () => void fs.listFromLink();
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   });
 </script>
 
@@ -58,6 +67,11 @@
       <UploadProgressBar progress={fs.progress} files={fs.files} />
     {/if}
     <FormMessages error={fs.send.error} success={fs.send.success} quiet />
+    {#if fs.uploadedLink}
+      <div class="share-link">
+        <CopyButton text={fs.uploadedLink} label="Copy download link" />
+      </div>
+    {/if}
   </Panel>
 
   <Panel
@@ -73,6 +87,13 @@
     </KeyField>
     <FileRows files={fs.listed} busy={fs.receive.busy} ondownload={(files) => fs.download(files)} />
     <FormMessages error={fs.receive.error} success={fs.receive.success} quiet />
+    <div class="terminal">
+      <p>From a terminal (asks for the key):</p>
+      <div class="command">
+        <code>{terminalCommand}</code>
+        <CopyButton text={terminalCommand} />
+      </div>
+    </div>
   </Panel>
 </section>
 
@@ -81,6 +102,31 @@
 <style>
   .upload {
     width: 100%;
+  }
+
+  .share-link {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .terminal {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+
+  .terminal p {
+    margin: 0 0 0.25rem;
+  }
+
+  .command {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+  }
+
+  .command code {
+    overflow-wrap: anywhere;
   }
 
   .status-line {

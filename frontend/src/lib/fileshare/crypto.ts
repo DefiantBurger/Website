@@ -1,11 +1,16 @@
-// File Share's browser-side encryption (format v1): the server only ever sees a lookup
-// token, ciphertext, and each file's salt and encrypted name. See UTILITIES.md#file-share.
+// File Share's browser-side encryption (format v2): the server only ever sees a lookup
+// token, ciphertext, and each file's salt and encrypted name. public/fileshare.sh implements
+// the same format with the openssl CLI, so a change here must change it too. See
+// UTILITIES.md#file-share.
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-// Whoever downloads has only the key, so the lookup can't use a random salt.
-const KDF_SALT = encoder.encode('josephcicalese.com/fileshare/v1');
+// Whoever downloads has only the key, so the lookup can't use a random salt. 8 bytes, the
+// most `openssl enc -S` takes.
+const KDF_SALT = encoder.encode('jc-fs-v2');
+// Salt for the one-iteration PBKDF2 that turns each file's secrets into AES keys.
+const AES_KEY_SALT = encoder.encode('jc-fs-k2');
 // OWASP's recommendation for PBKDF2-HMAC-SHA256, the only slow KDF WebCrypto offers.
 export const KDF_ITERATIONS = 600_000;
 export const CHUNK_BYTES = 1024 * 1024;
@@ -63,7 +68,7 @@ export async function deriveKey(
     password,
     256,
   );
-  const master = await subtle().importKey('raw', bits, 'HKDF', false, ['deriveBits', 'deriveKey']);
+  const master = await subtle().importKey('raw', bits, 'HKDF', false, ['deriveBits']);
   const token = await subtle().deriveBits(hkdf(new Uint8Array(), 'lookup'), master, 256);
   return { token: toBase64Url(new Uint8Array(token)), master };
 }
@@ -74,12 +79,27 @@ function hkdf(salt: Uint8Array<ArrayBuffer>, info: string): HkdfParams {
 
 /** Separate content and name keys, unique to the file through its random salt. */
 async function fileKeys(master: CryptoKey, salt: Uint8Array<ArrayBuffer>) {
-  const derive = (info: string) =>
-    subtle().deriveKey(hkdf(salt, info), master, { name: 'AES-GCM', length: 256 }, false, [
-      'encrypt',
-      'decrypt',
-    ]);
-  return { content: await derive('content'), name: await derive('name') };
+  return {
+    content: await aesKey(master, salt, 'content'),
+    name: await aesKey(master, salt, 'name'),
+  };
+}
+
+// The HKDF output becomes an AES key through PBKDF2 (1 iteration, so just an HMAC) on its hex,
+// because the shell script can only hand openssl a key that way: `enc -pass env:` keeps it out of
+// argv, which other users on the machine can read, where `enc -K` would not.
+async function aesKey(master: CryptoKey, salt: Uint8Array<ArrayBuffer>, info: string) {
+  const secret = new Uint8Array(await subtle().deriveBits(hkdf(salt, info), master, 256));
+  const password = await subtle().importKey('raw', encoder.encode(toHex(secret)), 'PBKDF2', false, [
+    'deriveKey',
+  ]);
+  return subtle().deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: AES_KEY_SALT, iterations: 1 },
+    password,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
 }
 
 // A counter suffices since each file has its own key. The last-chunk flag makes truncated
@@ -218,6 +238,10 @@ export function cleanFilename(filename: string): string {
     [stem, ext, room] = [name, '', MAX_FILENAME_BYTES];
   }
   return (truncateUtf8(stem, room) + ext).trim() || 'download';
+}
+
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function toBase64Url(bytes: Uint8Array): string {

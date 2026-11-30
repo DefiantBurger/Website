@@ -32,7 +32,7 @@ Link previews (Discord, Slack, iMessage, LinkedIn) use the page's `og:image`, wh
 
 Show a QR code for the access key, so a file can go from laptop to phone without typing the key.
 
-- Encode a link with the key in the fragment (`/utilities/fileshare#key=...`), so scanning it opens the page with the key filled in, and the key never reaches the server or its logs.
+- Encode the download link (`#key=...`, which the page already opens), so scanning it lists the files.
 - QR encoding is a few hundred lines to write by hand. A small, dependency-free library (e.g. `qrcode-generator`) is a reasonable exception to the no-new-dependencies rule.
 
 ## Infrastructure

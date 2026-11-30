@@ -13,6 +13,7 @@ import {
   type UploadProgress,
 } from './api';
 import { deriveKey, type FileShareKey } from './crypto';
+import { downloadLink, keyFromHash } from './link';
 
 /** The File Share page's state and actions, so the page itself is only layout. */
 export class FileShareController {
@@ -25,6 +26,8 @@ export class FileShareController {
   generatedKey = $state<string | null>(null);
   readonly send = new AsyncTask('Upload failed.');
   progress = $state<UploadProgress | null>(null);
+  /** A link that opens the last upload's files, for the uploader to share. */
+  uploadedLink = $state<string | null>(null);
 
   receiveKey = $state('');
   readonly receive = new AsyncTask("Couldn't retrieve files.");
@@ -87,6 +90,7 @@ export class FileShareController {
       return;
     }
 
+    this.uploadedLink = null;
     await this.send.run(async () => {
       const key = await deriveKey(this.sendKey);
       const result = await uploadFileShare(this.files, key, (p) => (this.progress = p));
@@ -94,6 +98,7 @@ export class FileShareController {
       if (result.ok) {
         // The key field is cleared next, so repeat the key here.
         this.send.success = `Stored ${result.uploaded.length} file(s) under ${this.sendKey.trim()}: ${result.uploaded.join(', ')}.`;
+        this.uploadedLink = downloadLink(window.location.href, this.sendKey);
         this.files = [];
         this.sendKey = '';
         this.generatedKey = null;
@@ -108,6 +113,18 @@ export class FileShareController {
     });
     this.progress = null;
     await this.loadStatus();
+  }
+
+  /** Opens a `#key=` link: lists its files and takes the key back out of the address bar. */
+  async listFromLink(): Promise<void> {
+    const key = keyFromHash(window.location.hash);
+    if (!key) {
+      return;
+    }
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, '', `${pathname}${search}`);
+    this.receiveKey = key;
+    await this.list();
   }
 
   async list(): Promise<void> {
