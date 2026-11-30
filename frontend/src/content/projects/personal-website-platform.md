@@ -382,5 +382,5 @@ Areas to strengthen:
 
 1. Run the browser smoke test and accessibility scan in CI, not just locally.
 2. Add a QR code to File Share for moving the access key to a phone.
-3. Move Terraform state to a remote encrypted backend and upgrade to Cloudflare provider v5, which can also manage Email Routing.
+3. Move Terraform state to a remote encrypted backend and bring Cloudflare Email Routing under Terraform.
 4. Expand write-ups with screenshots, more interactive demos embedded in the text, and deeper implementation notes per project.

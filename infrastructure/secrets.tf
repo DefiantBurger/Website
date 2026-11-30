@@ -19,7 +19,7 @@ resource "google_secret_manager_secret" "cloudflare_tunnel_token" {
 resource "google_secret_manager_secret_version" "cloudflare_tunnel_token" {
   secret = google_secret_manager_secret.cloudflare_tunnel_token.id
   # Write-only, so the token isn't stored a second time in Terraform state.
-  secret_data_wo         = cloudflare_zero_trust_tunnel_cloudflared.website.tunnel_token
+  secret_data_wo         = data.cloudflare_zero_trust_tunnel_cloudflared_token.website.token
   secret_data_wo_version = 1
 }
 

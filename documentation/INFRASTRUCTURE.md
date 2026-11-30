@@ -21,16 +21,16 @@ Always run Terraform through `./tf.sh` from `infrastructure/`; it fetches the Cl
 
 Outputs `github_wif_provider` and `github_deployer_email` are the values for the GitHub repository variables `GCP_WIF_PROVIDER` and `GCP_DEPLOYER_SA`.
 
-The `_dmarc` record comes from enabling DMARC Management (Email → DMARC Management); Terraform reads its `rua` address and sets the policy. The site-verification TXT and `_dmarc` must exist before `plan`, since Terraform looks them up.
+The `_dmarc` record comes from enabling DMARC Management (Email → DMARC Management); Terraform reads its `rua` address and sets the policy. `_dmarc` must exist before `plan`, since Terraform looks it up.
 
-Not in Terraform: Cloudflare Email Routing (inbound forwarding only), which owns and locks the MX, SPF, and `cf2024-1._domainkey` records. Provider v4 can't import its settings (see [Ideas](./IDEAS.md#cloudflare-provider-v5)). If the zone is rebuilt, re-enable it and recreate the routing rules in the dashboard.
+Not in Terraform: Cloudflare Email Routing (inbound forwarding only), which owns and locks the MX, SPF, and `cf2024-1._domainkey` records. Provider v5 can import its settings (see [Ideas](./IDEAS.md#email-routing-in-terraform)). If the zone is rebuilt, re-enable it and recreate the routing rules in the dashboard.
 
 ## Secrets
 
 | Secret | Created by | Used by |
 | --- | --- | --- |
 | `flask-secret` | manually | VM → `SECRET_KEY` in `/etc/personalwebsite/secrets.env` (mode 640, `root:flaskapp`) |
-| `cloudflare-tunnel-token` | Terraform (write-only, so not in state) | VM → `TUNNEL_TOKEN` in `/etc/cloudflared/tunnel.env` (mode 600) |
+| `cloudflare-tunnel-token` | Terraform (write-only version, but the token data source keeps it in state) | VM → `TUNNEL_TOKEN` in `/etc/cloudflared/tunnel.env` (mode 600) |
 | `cloudflare-api-token` | manually | `tf.sh` → `CLOUDFLARE_API_TOKEN` for the Cloudflare provider |
 
 - The VM reads secrets on every boot and restarts a service only if its secret changed. To rotate, update the secret in Secret Manager and reboot the VM.

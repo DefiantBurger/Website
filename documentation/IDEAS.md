@@ -53,13 +53,9 @@ New workflow `.github/workflows/infra.yaml`, triggered on `push` and `pull_reque
 4. `shellcheck scripts/*.sh infrastructure/*.sh infrastructure/test/*.sh` from the repo root (warn). `shellcheck` is preinstalled on `ubuntu-latest`. The nvm `source` lines in `scripts/` raise SC1091 notes; silence them with `# shellcheck source=/dev/null`. The `.tftpl` files can't be linted as-is because of the `$${}` template escapes; `infrastructure/test/run.sh` lints their rendered output instead, but rendering needs Terraform state, which remote state would give CI (along with GCP credentials, e.g. through the deploy workflow's Workload Identity pool).
 5. `infrastructure/test/swap-order.test.sh` and `wait-for-vm.test.sh` need only Terraform and bash, so they can run here too (fail).
 
-### Cloudflare provider v5
+### Email Routing in Terraform
 
-Upgrade `cloudflare/cloudflare` from 4.52 to 5.x. v4 will stop getting updates eventually, and v5 can import Email Routing, which is configured outside Terraform today ([Infrastructure](./INFRASTRUCTURE.md#resources)).
-
-- **Breaking changes:** `cloudflare_record` becomes `cloudflare_dns_record` (`moved` blocks handle state); nested blocks become attributes (tunnel config, ruleset rules, CAA `data`); `cloudflare_managed_headers` becomes `cloudflare_managed_transforms`; the `cloudflare_record` data sources change shape. Cloudflare's `tf-migrate` tool does most of the rewrite.
-- **Main risk:** `tunnel_token` moves off the tunnel resource to the `cloudflare_zero_trust_tunnel_cloudflared_token` data source, and it feeds the Secret Manager version the VM reads. `plan` must show no replacement of the tunnel or the VM, or the site goes down until a redeploy.
-- **Email Routing:** import `cloudflare_email_routing_settings` and `cloudflare_email_routing_dns` (both by zone ID). The repo is public, so rule destination addresses either go in a tfvars variable or stay in the dashboard.
+Email Routing is configured in the dashboard today ([Infrastructure](./INFRASTRUCTURE.md#resources)), so a zone rebuild loses it. Import `cloudflare_email_routing_settings` and `cloudflare_email_routing_dns` (both by zone ID) with `import` blocks. The repo is public, so rule destination addresses either go in a tfvars variable or stay in the dashboard.
 
 ### Shielded VM
 
@@ -109,17 +105,26 @@ UMask=077
 Always Use HTTPS, minimum TLS version, TLS 1.3, edge HSTS, and Bot Fight Mode are dashboard state (if set at all), so a zone rebuild loses them silently. Codify them in `infrastructure/cloudflare.tf`:
 
 ```hcl
-resource "cloudflare_zone_settings_override" "website" {
-  zone_id = var.cloudflare_zone_id
-
-  settings {
+resource "cloudflare_zone_setting" "website" {
+  for_each = {
     always_use_https         = "on"
     automatic_https_rewrites = "on"
     min_tls_version          = "1.2"
     tls_1_3                  = "on"
     brotli                   = "on"
+  }
 
-    security_header {
+  zone_id    = var.cloudflare_zone_id
+  setting_id = each.key
+  value      = each.value
+}
+
+# Separate because its value is an object, not a string.
+resource "cloudflare_zone_setting" "hsts" {
+  zone_id    = var.cloudflare_zone_id
+  setting_id = "security_header"
+  value = {
+    strict_transport_security = {
       enabled            = true
       max_age            = 31536000
       include_subdomains = true
@@ -132,11 +137,10 @@ resource "cloudflare_zone_settings_override" "website" {
 - Check the dashboard values first (SSL/TLS → Edge Certificates, Speed → Optimization) and write the same ones, so the first `apply` changes nothing unintended; `plan` can't show that diff because the resource is new. Bot Fight Mode is a separate resource, `cloudflare_bot_management` with `fight_mode = true`, and is optional.
 - The API token needs an extra permission, Zone → Zone Settings → Edit.
 - Keep the Nginx `CF-Visitor` redirect and HSTS header: they're redundant once the edge settings are on, but they still work if the zone settings are ever lost.
-- Provider v5 replaces this resource with one `cloudflare_zone_setting` per setting, so either do this as part of the v5 upgrade above or accept rewriting it then.
 
 ### Edge cache for JSON assets
 
-Cloudflare doesn't cache `.json` by default, so each browser's first scheduler visit fetches the catalog (`assets/course_data-<hash>.json`, ~250 KB precompressed) through the tunnel. A Cache Rule for `/assets/*` (a `cloudflare_ruleset` with phase `http_request_cache_settings`; the API token needs Zone → Cache Rules → Edit) would let the edge serve it. The gain is small, so do it with the provider v5 upgrade, which changes ruleset syntax anyway.
+Cloudflare doesn't cache `.json` by default, so each browser's first scheduler visit fetches the catalog (`assets/course_data-<hash>.json`, ~250 KB precompressed) through the tunnel. A Cache Rule for `/assets/*` (a `cloudflare_ruleset` with phase `http_request_cache_settings`; the API token needs Zone → Cache Rules → Edit) would let the edge serve it. The gain is small.
 
 ### Edge rate limit for uploads
 
@@ -144,4 +148,3 @@ Cloudflare's free plan includes one rate-limiting rule. Pointing it at `/api/fil
 
 - In Terraform it's a `cloudflare_ruleset` with phase `http_ratelimit`; like `www_redirect`, a zone gets one ruleset per phase. Check the free plan's limits first (it counts by IP only, with short fixed periods and block times) and pick values that fit.
 - The API token needs permission to edit the zone's WAF rules.
-- Provider v5 changes ruleset syntax (nested blocks become attributes), so either write it during the v5 upgrade or accept rewriting it then.
