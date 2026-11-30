@@ -107,8 +107,9 @@ def fileshare_status():
 def fileshare_upload():
 	# Form fields: file (ciphertext), token, salt, encryptedName, and replace=1 on a batch's
 	# first file, which then replaces the token's earlier files once it's stored.
-	form = request.form
+	# Parsing the form copies the file into a temp file, so only do it once a slot is free.
 	with transfer_slot():
+		form = request.form
 		record = save_upload(
 			request.files.get('file'),
 			form.get('token', ''),
@@ -164,7 +165,7 @@ def fileshare_list():
 def about_you_request_context():
 	# Everything the server can see about this request, for the About You page.
 	# In production Waitress has already set remote_addr from Nginx's X-Forwarded-For.
-	return jsonify(
+	response = jsonify(
 		{
 			'network': {'clientIp': request.remote_addr or 'Unavailable'},
 			'geolocation': _cloudflare_geolocation(),
@@ -176,6 +177,9 @@ def about_you_request_context():
 			},
 		}
 	)
+	# Per-visitor data: no shared cache may ever hand it to someone else.
+	response.headers['Cache-Control'] = 'no-store'
+	return response
 
 
 @views.route('/api/messageboard/messages/', methods=['GET'])

@@ -2,25 +2,15 @@
 
 Items are confirmed issues unless labelled **High** (priority), **Likely**, **Possible** (needs review), or **Minor**. **Cleanup** marks dead or redundant code whose removal shouldn't change behavior. Deliberate behavior that can look like a bug is listed in the [appendix](#appendix-non-issues).
 
-## Backend
-
-1. **Minor:** `GET /api/about-you/request-context/` returns the visitor's IP, location, and headers with no `Cache-Control`. Nothing caches it today (Cloudflare skips extensionless paths by default, and with no `Last-Modified` browsers don't cache it heuristically), but a future Cache Everything rule would serve one visitor's details to the next. `no-store` rules that out.
-2. **Minor:** `uptime.py` reads the status page with no size cap, and `urlopen`'s 3 s timeout applies to each socket read, not the whole fetch. A misbehaving status page could exhaust memory with a huge body, or drip bytes and hold a Waitress thread indefinitely (the cache lets only one request wait, but that's the thread `MAX_CONCURRENT_TRANSFERS` keeps free).
-
 ## Infrastructure
 
 1. The metadata-server block in `flaskapp-firewall.nft` matches only `flaskapp`, so every other non-root user can still get the VM service account's token and read both secrets. That includes the GitHub deployer, whose OS Login shell is otherwise kept away from root's secrets (`sudoers.tftpl`): a compromised deploy job could take the tunnel token and run its own `cloudflared` off the VM, which keeps working after its GitHub access is revoked. (It can already get `SECRET_KEY` by shipping code that runs as `flaskapp`.) Blocking every UID but root needs checking that nothing non-root needs the metadata server: OS Login's NSS module queries it when `/etc/oslogin_passwd.cache` misses, though `sudo` and `sshd` do their lookups as root.
 2. **Minor:** `pnpm audit` reports two advisories with no in-range fix: minimatch 10 (moderate, via ESLint, which hasn't moved to minimatch 11) and KaTeX (low, prototype pollution, fixed in 0.18.2, outside `^0.16`). Neither sees untrusted input: minimatch is dev tooling, and the vulnerable KaTeX runs only at build time on the project write-ups (the browser gets its CSS, plus Mermaid's own, already patched, 0.18 copy). The KaTeX bump needs checking that `rehype-katex` accepts 0.18 and the math renders the same.
 3. **Minor:** Nginx's per-IP rate limits use the full `CF-Connecting-IP`, so an IPv6 client can rotate through its /64 and get around `limit_req`. That also weakens the guessing limit in the appendix's access-key entry. Bucketing by /64 takes a `map` with a regex, which is fiddly with compressed (`::`) addresses.
 
-## Class Scheduler
-
-1. **Minor:** A shared `#plan=` link can list tens of thousands of courses (duplicates are allowed, and `MAX_PLAN_BYTES` only bounds the decompressed JSON at 256 KB), which could freeze the recipient's tab while it builds and renders the plan. Nothing is saved, so leaving the page ends it. A cap on total courses in `buildSchedule` would close it.
-
 ## File Share
 
 1. **Likely:** `/api/fileshare/access/` has no `limit_conn`, and Nginx buffers a proxied response to disk (up to 1 GB each, by default) when the client reads slower than Waitress writes. Waitress then finishes in about a second and frees its transfer slot, so `MAX_CONCURRENT_TRANSFERS` doesn't bound this: someone who uploads an 80 MB file and starts ~70 slow downloads of it (the rate limit allows that in under 10 s) could fill the boot disk. Not reproduced; it relies on Cloudflare, which streams responses, passing the slow client's backpressure through the tunnel. The fix is `limit_conn` zones on a `location = /api/fileshare/access/`, not turning buffering off, which would let three slow downloads hold every transfer slot.
-2. **Minor:** `fileshare_upload` reads `request.form` before taking a transfer slot, so when all three are taken, a fourth upload still parses its body (copying up to 80 MB into another temp file) on the thread `MAX_CONCURRENT_TRANSFERS` keeps free before getting its 503. It's brief, since Nginx and Waitress have already buffered the body, and `uploads_total` caps how many can stack up. Taking the slot first fixes it.
 
 ## Appendix: Non-Issues
 

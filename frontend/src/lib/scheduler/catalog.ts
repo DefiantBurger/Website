@@ -219,16 +219,24 @@ export function createCourse(
   };
 }
 
+// A real degree plan is about 50 courses; the cap keeps a crafted link from freezing the tab.
+export const MAX_PLAN_COURSES = 500;
+
 /** Check the shape of untrusted JSON (an imported file or a share link) before building it. */
 export function parseScheduleFile(value: unknown): ScheduleFile {
   const semesters = (value as { semesters?: unknown } | null)?.semesters;
   if (!value || typeof value !== 'object' || !semesters || typeof semesters !== 'object') {
     throw new Error('Invalid schedule format. Expected an object with a semesters field.');
   }
+  let courseCount = 0;
   for (const [key, entries] of Object.entries(semesters)) {
     if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === 'string')) {
       throw new Error(`Semester '${key}' must be a list of course codes.`);
     }
+    courseCount += entries.length;
+  }
+  if (courseCount > MAX_PLAN_COURSES) {
+    throw new Error(`Plans can have at most ${MAX_PLAN_COURSES} courses.`);
   }
   return value as ScheduleFile;
 }

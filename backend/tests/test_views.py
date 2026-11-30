@@ -2,6 +2,7 @@ import threading
 from io import BytesIO
 from unittest.mock import patch
 
+from flask import Request
 from test_fileshare import SALT, ciphertext, encrypted_name, token
 
 from app.fileshare import FileShareError
@@ -64,6 +65,7 @@ def test_about_you_request_context(client):
 	}
 	assert data['geolocation']['available']
 	assert data['geolocation']['city'] == 'Dallas'
+	assert res.headers['Cache-Control'] == 'no-store'
 
 
 def test_fileshare_status_endpoint(client):
@@ -127,7 +129,11 @@ def test_fileshare_download_ignores_uploaded_mime_type(client):
 
 
 def test_fileshare_busy_when_no_transfer_slots(client):
-	with patch('app.fileshare._transfer_slots', threading.Semaphore(0)):
+	# The form (and the file in it) shouldn't be parsed until a slot is free.
+	with (
+		patch('app.fileshare._transfer_slots', threading.Semaphore(0)),
+		patch.object(Request, '_load_form_data', side_effect=AssertionError('form parsed')),
+	):
 		res = _upload(client)
 	assert res.status_code == 503
 	assert 'busy' in res.get_json()['error']

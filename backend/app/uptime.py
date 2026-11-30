@@ -13,7 +13,11 @@ from datetime import UTC, date, datetime, timedelta
 
 STATUS_PAGE_JSON_URL = 'https://status.josephcicalese.com/index.json'
 WINDOW_DAYS = 30
+# Per socket operation; FETCH_DEADLINE_SECONDS bounds the whole download.
 FETCH_TIMEOUT_SECONDS = 3
+FETCH_DEADLINE_SECONDS = 5
+# The real page is ~10 KB.
+MAX_RESPONSE_BYTES = 1_000_000
 SUCCESS_TTL_SECONDS = 15 * 60
 # Short, so a Better Stack outage doesn't pin a missing number for long.
 FAILURE_TTL_SECONDS = 2 * 60
@@ -27,8 +31,18 @@ def _fetch_status_page() -> dict:
 		STATUS_PAGE_JSON_URL,
 		headers={'Accept': 'application/json', 'User-Agent': 'josephcicalese.com-footer'},
 	)
+	deadline = time.monotonic() + FETCH_DEADLINE_SECONDS
+	body = bytearray()
 	with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
-		return json.load(response)
+		# read1 does at most one socket read, so a server dripping bytes can't keep a
+		# single call going past the per-read timeout.
+		while chunk := response.read1(64 * 1024):
+			body += chunk
+			if len(body) > MAX_RESPONSE_BYTES:
+				raise ValueError('Status page response is too large')
+			if time.monotonic() > deadline:
+				raise TimeoutError('Status page response took too long')
+	return json.loads(body)
 
 
 def compute_uptime(payload: dict, now: datetime) -> dict | None:

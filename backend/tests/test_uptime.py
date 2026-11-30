@@ -140,26 +140,55 @@ def test_site_info_endpoint_without_uptime(client, monkeypatch):
 	assert client.get('/api/site-info/').get_json() == {'uptime': None}
 
 
+class FakeResponse:
+	def __init__(self, chunks, on_read=None):
+		self._chunks = list(chunks)
+		self._on_read = on_read
+
+	def __enter__(self):
+		return self
+
+	def __exit__(self, *exc):
+		return False
+
+	def read1(self, size):
+		if self._on_read:
+			self._on_read()
+		return self._chunks.pop(0) if self._chunks else b''
+
+
 def test_real_fetch_parses_json(monkeypatch):
 	"""The urllib path itself, with the network replaced."""
-
-	class FakeResponse:
-		def __enter__(self):
-			return self
-
-		def __exit__(self, *exc):
-			return False
-
-		def read(self, *args):
-			return b'{"included": []}'
-
 	seen = {}
 
 	def fake_urlopen(request, timeout):
 		seen['url'] = request.full_url
 		seen['timeout'] = timeout
-		return FakeResponse()
+		return FakeResponse([b'{"included":', b' []}'])
 
 	monkeypatch.setattr(uptime.urllib.request, 'urlopen', fake_urlopen)
 	assert uptime._fetch_status_page() == {'included': []}
 	assert seen == {'url': uptime.STATUS_PAGE_JSON_URL, 'timeout': uptime.FETCH_TIMEOUT_SECONDS}
+
+
+def test_real_fetch_rejects_oversized_response(monkeypatch):
+	chunk = b' ' * (64 * 1024)
+	chunks = [chunk] * (uptime.MAX_RESPONSE_BYTES // len(chunk) + 2)
+	monkeypatch.setattr(uptime.urllib.request, 'urlopen', lambda *a, **k: FakeResponse(chunks))
+	with pytest.raises(ValueError, match='too large'):
+		uptime._fetch_status_page()
+
+
+def test_real_fetch_gives_up_on_slow_response(monkeypatch):
+	# Each read takes 1 s, so a body dripped in many small chunks hits the deadline.
+	clock = FakeClock()
+
+	def tick():
+		clock.now += 1
+
+	monkeypatch.setattr(uptime.time, 'monotonic', clock)
+	monkeypatch.setattr(
+		uptime.urllib.request, 'urlopen', lambda *a, **k: FakeResponse([b' '] * 100, tick)
+	)
+	with pytest.raises(TimeoutError):
+		uptime._fetch_status_page()

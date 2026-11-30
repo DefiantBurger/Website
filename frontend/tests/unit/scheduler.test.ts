@@ -6,6 +6,7 @@ import {
   buildSchedule,
   exportSchedule,
   getValidCredits,
+  MAX_PLAN_COURSES,
   parseCatalogFile,
   parseCourseEntry,
   parseScheduleFile,
@@ -354,6 +355,15 @@ describe('parseScheduleFile', () => {
     }
     assert.throws(() => parseScheduleFile({ semesters: { fall24: 'MATH 221' } }), /list of course/);
     assert.throws(() => parseScheduleFile({ semesters: { fall24: [5] } }), /list of course/);
+  });
+
+  test('caps the total course count across semesters', () => {
+    const half = Array<string>(MAX_PLAN_COURSES / 2).fill('MATH 221');
+    assert.doesNotThrow(() => parseScheduleFile({ semesters: { fall24: half, spring25: half } }));
+    assert.throws(
+      () => parseScheduleFile({ semesters: { fall24: half, spring25: [...half, 'MATH 221'] } }),
+      /at most/,
+    );
   });
 });
 
