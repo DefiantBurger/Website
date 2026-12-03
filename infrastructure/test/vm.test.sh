@@ -60,6 +60,10 @@ started_at() { x "systemctl show -p ActiveEnterTimestampMonotonic --value $1"; }
 http_code() { x "curl -s -o /dev/null -w %{http_code} http://127.0.0.1$1"; }
 # slow_upload <visitor ip>: an upload throttled so it stays in flight (needs /tmp/body).
 slow_upload() { docker exec -d "$C" curl -s -o /dev/null -H "CF-Connecting-IP: $1" --limit-rate 20k --data-binary @/tmp/body http://127.0.0.1/api/fileshare/upload/; }
+# slow_download <visitor ip>: a download read slowly enough that it stays in flight.
+slow_download() { docker exec -d "$C" curl -s -o /dev/null -H "CF-Connecting-IP: $1" --limit-rate 20k --data-binary x http://127.0.0.1/api/fileshare/access/; }
+# download_code <visitor ip>: a download's status, read at full speed.
+download_code() { x "curl -s -o /dev/null -w %{http_code} -H 'CF-Connecting-IP: $1' --data-binary x http://127.0.0.1/api/fileshare/access/"; }
 # upload_code <visitor ip>: a tiny upload's status; the stub app answers 501 to anything Nginx lets through.
 upload_code() { x "curl -s -o /dev/null -w %{http_code} -H 'CF-Connecting-IP: $1' --data-binary x http://127.0.0.1/api/fileshare/upload/"; }
 # publish <good|broken>: put that release in the stub bucket.
@@ -89,6 +93,16 @@ class H(http.server.BaseHTTPRequestHandler):
 	def do_GET(self):
 		self.send_response(200 if self.path == '/api/health/' else 404)
 		self.end_headers()
+	def do_POST(self):
+		if self.path != '/api/fileshare/access/':
+			return self.send_error(501)
+		self.rfile.read(int(self.headers['Content-Length']))
+		# Larger than Nginx's memory buffers and the socket buffers, so a slow reader stays in flight.
+		body = bytes(20_000_000)
+		self.send_response(200)
+		self.send_header('Content-Length', str(len(body)))
+		self.end_headers()
+		self.wfile.write(body)
 http.server.HTTPServer(('127.0.0.1', int(os.environ['PORT'])), H).serve_forever()"
 make_release broken "$BROKEN" "raise SystemExit('broken on purpose')"
 (cd "$HERE/../../backend" && uv export --frozen --no-dev --no-emit-project --format requirements-txt -q) > "$OUT/requirements.txt" \
@@ -293,6 +307,19 @@ group_swap() {
 	x 'pkill -x curl'
 	sleep 1
 	check "the slots free up once they end" '[[ "$(upload_code 198.51.100.1)" == 501 ]]'
+
+	echo "R. Concurrent downloads are capped per visitor and in total"
+	slow_download 198.51.100.1
+	slow_download 198.51.100.1
+	sleep 2
+	check "a visitor's third download gets 429" '[[ "$(download_code 198.51.100.1)" == 429 ]]'
+	check "another visitor's goes through" '[[ "$(download_code 198.51.100.2)" == 200 ]]'
+	for ip in 3 4 5 6; do slow_download "198.51.100.$ip"; done
+	sleep 2
+	check "a seventh download in total gets 429" '[[ "$(download_code 198.51.100.7)" == 429 ]]'
+	x 'pkill -x curl'
+	sleep 1
+	check "the slots free up once they end" '[[ "$(download_code 198.51.100.1)" == 200 ]]'
 }
 
 group_broken() {

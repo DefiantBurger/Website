@@ -4,6 +4,11 @@ limit_req_zone $http_cf_connecting_ip zone=limit:10m rate=10r/s;
 # cap a couple dozen at once fill the boot disk.
 limit_conn_zone $http_cf_connecting_ip zone=uploads_per_ip:1m;
 limit_conn_zone $server_name zone=uploads_total:1m;
+# Concurrent downloads. Nginx buffers a response to disk when the visitor reads slower than
+# Waitress writes, so a slow download stays on disk after its transfer slot is freed.
+# The total is what bounds the disk, since a visitor can rotate through IPv6 addresses.
+limit_conn_zone $http_cf_connecting_ip zone=downloads_per_ip:1m;
+limit_conn_zone $server_name zone=downloads_total:1m;
 
 # Always revalidate HTML (the SPA shell and its per-route copies) so browsers never
 # reuse one that points at a previous release's assets.
@@ -75,6 +80,14 @@ server {
 		limit_conn uploads_per_ip 2;
 		limit_conn uploads_total 6;
 		client_max_body_size 81M;
+	}
+
+	location /api/fileshare/access/ {
+		include api_proxy_params.conf;
+		limit_req zone=limit burst=10 nodelay;
+		# Keep response buffering on: without it, slow downloads would hold Waitress's transfer slots.
+		limit_conn downloads_per_ip 2;
+		limit_conn downloads_total 6;
 	}
 
 	# Vite content-hashes these filenames, so cache them forever. A missing asset

@@ -8,10 +8,6 @@ Items are confirmed issues unless labelled **High** (priority), **Likely**, **Po
 2. **Minor:** `pnpm audit` reports two advisories with no in-range fix: minimatch 10 (moderate, via ESLint, which hasn't moved to minimatch 11) and KaTeX (low, prototype pollution, fixed in 0.18.2, outside `^0.16`). Neither sees untrusted input: minimatch is dev tooling, and the vulnerable KaTeX runs only at build time on the project write-ups (the browser gets its CSS, plus Mermaid's own, already patched, 0.18 copy). The KaTeX bump needs checking that `rehype-katex` accepts 0.18 and the math renders the same.
 3. **Minor:** Nginx's per-IP rate limits use the full `CF-Connecting-IP`, so an IPv6 client can rotate through its /64 and get around `limit_req`. That also weakens the guessing limit in the appendix's access-key entry. Bucketing by /64 takes a `map` with a regex, which is fiddly with compressed (`::`) addresses.
 
-## File Share
-
-1. **Likely:** `/api/fileshare/access/` has no `limit_conn`, and Nginx buffers a proxied response to disk (up to 1 GB each, by default) when the client reads slower than Waitress writes. Waitress then finishes in about a second and frees its transfer slot, so `MAX_CONCURRENT_TRANSFERS` doesn't bound this: someone who uploads an 80 MB file and starts ~70 slow downloads of it (the rate limit allows that in under 10 s) could fill the boot disk. Not reproduced; it relies on Cloudflare, which streams responses, passing the slow client's backpressure through the tunnel. The fix is `limit_conn` zones on a `location = /api/fileshare/access/`, not turning buffering off, which would let three slow downloads hold every transfer slot.
-
 ## Appendix: Non-Issues
 
 These are deliberate. Don't report or "fix" them without revisiting the decision.

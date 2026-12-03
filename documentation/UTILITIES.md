@@ -69,7 +69,7 @@ Temporary file sharing keyed by an access key: the browser encrypts each file an
 
 A file record is `{id, salt, encryptedName, sizeBytes, uploadedAt, expiresAt}`. `id` is random; `sizeBytes` is the plaintext size, worked out from the ciphertext's.
 
-Errors: `400` missing file, malformed token, salt, or name, or a body whose size no encryption produces; `404` no matching file; `413` file over 80 MB; `429` too many uploads in flight (Nginx: 2 per visitor, 6 in total); `503` too many concurrent transfers.
+Errors: `400` missing file, malformed token, salt, or name, or a body whose size no encryption produces; `404` no matching file; `413` file over 80 MB; `429` too many uploads or downloads in flight (Nginx: 2 of each per visitor, 6 of each in total); `503` too many concurrent transfers.
 
 ### Behavior
 
