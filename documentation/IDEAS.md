@@ -37,6 +37,16 @@ Show a QR code for the access key, so a file can go from laptop to phone without
 
 ## Infrastructure
 
+### On-demand staging
+
+A second copy of the site at `stage.josephcicalese.com`, in its own GCP project, to test what [`just test-infra`](./DEVELOPMENT.md#vm-script-tests) can't model: real IAM, IAP SSH, Workload Identity Federation, the guest agent, swaps, and provider upgrades. It exists only while in use: `apply`, deploy, test, `destroy`. Its VM hours count against the billing account's one free e2-micro, so a few hours cost next to nothing; left up, it costs about one paid e2-micro. It's public while up, like the real site.
+
+- **Terraform layout:** move everything per-site into a module (`infrastructure/modules/site/`: network, firewall, VM, secrets, release bucket, WIF, tunnel and its hostname record) used by two roots, `infrastructure/prod/` and `infrastructure/staging/`. Zone-wide Cloudflare resources (DNSSEC, CAA, DMARC, managed transforms, the `www` redirect ruleset, `status`, Google verification) stay in `prod/` only, or the two stacks fight over them; a zone allows one ruleset per phase. Prod's resources move into the module through `moved` blocks, and its local state file moves into `prod/`. Acceptance check: prod's `plan` shows only moves.
+- **Per-site inputs:** domain, project, tunnel name (`personal-website-staging`), and the WIF condition. Staging's provider accepts any branch, but only the `staging` GitHub environment, since testing a branch is the point. Its release bucket needs `force_destroy`. `tf.sh` and `just tf` take the environment and keep reading the Cloudflare API token from prod's project. `flask-secret` is created by hand once in the staging project and survives `destroy`.
+- **Deploy workflow:** `deploy.yaml` gets an environment input. `DOMAIN`, the release bucket, `GCP_WIF_PROVIDER`, and `GCP_DEPLOYER_SA` become GitHub environment-scoped variables. Builds differ per environment because `VITE_BACKEND_URL` is baked in.
+- **Loose ends:** `SITE_ORIGIN` is hardcoded, so on staging, canonical links point to prod (fine) and so does the file-share `curl` command (should use the page's origin). `infrastructure/test/run.sh` renders the startup script through `tf.sh` and needs to point at `prod/`. When it ships, document the layout in Infrastructure and the up/test/down procedure in the Runbook.
+- Staging can't test the zone-wide Cloudflare resources; that would need a second domain.
+
 ### Infrastructure off the operator's machine
 
 Infrastructure is run from one machine today: Terraform state lives there, and its checks are `just test-infra` and `just tf plan`. Both halves below matter only once someone else (or CI) touches `infrastructure/`, so do them together then.
