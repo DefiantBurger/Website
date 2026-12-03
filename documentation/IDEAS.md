@@ -37,30 +37,34 @@ Show a QR code for the access key, so a file can go from laptop to phone without
 
 ## Infrastructure
 
+### Remote Terraform state
+
+Do this before [on-demand staging](#on-demand-staging). Terraform state is local and gitignored, with no locking and no history beyond `terraform.tfstate.backup`, and it holds the tunnel secret (`random_id.tunnel_secret`). Move it to a GCS bucket, which encrypts at rest and locks.
+
+- In the prod config, create the bucket (`${project_id}-tfstate`, `us-central1` for the free tier, uniform access, public access prevention enforced, `prevent_destroy`) with versioning on and a lifecycle rule that keeps the last ~10 noncurrent versions. Apply, then add a `backend "gcs"` block with a `prefix` and run `terraform init -migrate-state`. Delete the local state files only once `plan` shows no changes.
+- Versioning is the reason to do this first: if the staging refactor leaves bad state, restoring an older object version undoes it.
+- The backend authenticates through Application Default Credentials, like the google provider, so `tf.sh` needs no new login.
+
 ### On-demand staging
 
 A second copy of the site at `stage.josephcicalese.com`, in its own GCP project, to test what [`just test-infra`](./DEVELOPMENT.md#vm-script-tests) can't model: real IAM, IAP SSH, Workload Identity Federation, the guest agent, swaps, and provider upgrades. It exists only while in use: `apply`, deploy, test, `destroy`. Its VM hours count against the billing account's one free e2-micro, so a few hours cost next to nothing; left up, it costs about one paid e2-micro. It's public while up, like the real site.
 
-- **Terraform layout:** move everything per-site into a module (`infrastructure/modules/site/`: network, firewall, VM, secrets, release bucket, WIF, tunnel and its hostname record) used by two roots, `infrastructure/prod/` and `infrastructure/staging/`. Zone-wide Cloudflare resources (DNSSEC, CAA, DMARC, managed transforms, the `www` redirect ruleset, `status`, Google verification) stay in `prod/` only, or the two stacks fight over them; a zone allows one ruleset per phase. Prod's resources move into the module through `moved` blocks, and its local state file moves into `prod/`. Acceptance check: prod's `plan` shows only moves.
+- **Terraform layout:** move everything per-site into a module (`infrastructure/modules/site/`: network, firewall, VM, secrets, release bucket, WIF, tunnel and its hostname record) used by two roots, `infrastructure/prod/` and `infrastructure/staging/`. Zone-wide Cloudflare resources (DNSSEC, CAA, DMARC, managed transforms, the `www` redirect ruleset, `status`, Google verification) stay in `prod/` only, or the two stacks fight over them; a zone allows one ruleset per phase. Prod's resources move into the module through `moved` blocks, and its `backend` block moves into `prod/` unchanged. Staging's state goes in the same [bucket](#remote-terraform-state) under its own prefix. Acceptance check: prod's `plan` shows only moves.
 - **Per-site inputs:** domain, project, tunnel name (`personal-website-staging`), and the WIF condition. Staging's provider accepts any branch, but only the `staging` GitHub environment, since testing a branch is the point. Its release bucket needs `force_destroy`. `tf.sh` and `just tf` take the environment and keep reading the Cloudflare API token from prod's project. `flask-secret` is created by hand once in the staging project and survives `destroy`.
 - **Deploy workflow:** `deploy.yaml` gets an environment input. `DOMAIN`, the release bucket, `GCP_WIF_PROVIDER`, and `GCP_DEPLOYER_SA` become GitHub environment-scoped variables. Builds differ per environment because `VITE_BACKEND_URL` is baked in.
 - **Loose ends:** `SITE_ORIGIN` is hardcoded, so on staging, canonical links point to prod (fine) and so does the file-share `curl` command (should use the page's origin). `infrastructure/test/run.sh` renders the startup script through `tf.sh` and needs to point at `prod/`. When it ships, document the layout in Infrastructure and the up/test/down procedure in the Runbook.
 - Staging can't test the zone-wide Cloudflare resources; that would need a second domain.
 
-### Infrastructure off the operator's machine
+### Terraform checks in CI
 
-Infrastructure is run from one machine today: Terraform state lives there, and its checks are `just test-infra` and `just tf plan`. Both halves below matter only once someone else (or CI) touches `infrastructure/`, so do them together then.
-
-**Remote state.** Terraform state is local and gitignored: no remote backend, encryption, or locking, and it contains the tunnel secret (`random_id.tunnel_secret`). Move it to an encrypted remote backend (e.g. a GCS bucket, which also gives locking).
-
-**Checks in CI.** Nothing in CI runs `terraform fmt -check` or `terraform validate`, so a typo in `infrastructure/` surfaces only at `just tf plan`. Neither needs credentials: `init -backend=false` downloads the providers from `.terraform.lock.hcl` and `validate` never calls an API. They catch syntax, schema, and reference errors only; whether a change swaps the VM still shows only in `plan`.
+Worth doing once someone else (or CI) touches `infrastructure/`; until then, `just test-infra` and `just tf plan` on the operator's machine cover it. Nothing in CI runs `terraform fmt -check` or `terraform validate`, so a typo in `infrastructure/` surfaces only at `just tf plan`. Neither needs credentials: `init -backend=false` downloads the providers from `.terraform.lock.hcl` and `validate` never calls an API. They catch syntax, schema, and reference errors only; whether a change swaps the VM still shows only in `plan`.
 
 New workflow `.github/workflows/infra.yaml`, triggered on `push` and `pull_request` with `paths: ['infrastructure/**', 'scripts/**', '.github/workflows/infra.yaml']` and `permissions: contents: read`:
 
 1. `actions/checkout` (same SHA pin and `persist-credentials: false` as `test.yaml`).
 2. `hashicorp/setup-terraform`, pinned to a commit SHA, with `terraform_version` set to the exact version used to apply (not `versions.tf`'s range), since `swap-order.test.sh` exists to catch Terraform upgrades changing swap behavior.
 3. In `infrastructure/`: `terraform fmt -check -recursive -diff` (warn, like the other format checks), then `terraform init -backend=false -input=false` and `terraform validate` (fail: these are build errors, like `pnpm check`).
-4. `shellcheck scripts/*.sh infrastructure/*.sh infrastructure/test/*.sh` from the repo root (warn). `shellcheck` is preinstalled on `ubuntu-latest`. The nvm `source` lines in `scripts/` raise SC1091 notes; silence them with `# shellcheck source=/dev/null`. The `.tftpl` files can't be linted as-is because of the `$${}` template escapes; `infrastructure/test/run.sh` lints their rendered output instead, but rendering needs Terraform state, which remote state would give CI (along with GCP credentials, e.g. through the deploy workflow's Workload Identity pool).
+4. `shellcheck scripts/*.sh infrastructure/*.sh infrastructure/test/*.sh` from the repo root (warn). `shellcheck` is preinstalled on `ubuntu-latest`. The nvm `source` lines in `scripts/` raise SC1091 notes; silence them with `# shellcheck source=/dev/null`. The `.tftpl` files can't be linted as-is because of the `$${}` template escapes; `infrastructure/test/run.sh` lints their rendered output instead, but rendering needs Terraform state, which [remote state](#remote-terraform-state) would let CI read (along with GCP credentials, e.g. through the deploy workflow's Workload Identity pool).
 5. `infrastructure/test/swap-order.test.sh` and `wait-for-vm.test.sh` need only Terraform and bash, so they can run here too (fail).
 
 ### Email Routing in Terraform
