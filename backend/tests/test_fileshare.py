@@ -1,5 +1,3 @@
-import base64
-import hashlib
 import os
 import threading
 import time
@@ -9,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from fileshare_helpers import SALT, ciphertext, encrypted_name, token
 from werkzeug.datastructures import FileStorage
 
 from app import create_app, fileshare
@@ -26,22 +25,6 @@ from app.fileshare import (
 	save_upload,
 	start_expiry_sweeper,
 )
-
-SALT = 'S' * 22
-
-
-def token(seed: str = 'key') -> str:
-	"""A well-formed lookup token, as the browser derives one."""
-	return base64.urlsafe_b64encode(hashlib.sha256(seed.encode()).digest()).rstrip(b'=').decode()
-
-
-def encrypted_name(tag: str = 'n') -> str:
-	return tag * 363
-
-
-def ciphertext(plaintext_bytes: int = 5) -> bytes:
-	"""Random bytes the size of an encrypted `plaintext_bytes` file; the server never decrypts."""
-	return os.urandom(_ciphertext_size(plaintext_bytes))
 
 
 def _file(content: bytes) -> FileStorage:

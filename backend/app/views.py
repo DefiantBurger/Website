@@ -84,13 +84,13 @@ def _cloudflare_geolocation() -> dict:
 	}
 
 
-@views.route('/api/health/', methods=['GET'])
+@views.get('/api/health/')
 def health():
 	"""Liveness check used by the deploy script and the CI smoke test."""
 	return jsonify({'status': 'ok'})
 
 
-@views.route('/api/site-info/', methods=['GET'])
+@views.get('/api/site-info/')
 def site_info():
 	"""Footer data. Kept apart from /api/health/ so deploy checks never depend on Better Stack."""
 	response = jsonify({'uptime': uptime.uptime_cache.get()})
@@ -98,12 +98,12 @@ def site_info():
 	return response
 
 
-@views.route('/api/fileshare/status/', methods=['GET'])
+@views.get('/api/fileshare/status/')
 def fileshare_status():
 	return jsonify(get_storage_status())
 
 
-@views.route('/api/fileshare/upload/', methods=['POST'])
+@views.post('/api/fileshare/upload/')
 def fileshare_upload():
 	# Form fields: file (ciphertext), token, salt, encryptedName, and replace=1 on a batch's
 	# first file, which then replaces the token's earlier files once it's stored.
@@ -121,7 +121,7 @@ def fileshare_upload():
 	return jsonify(record.to_json())
 
 
-@views.route('/api/fileshare/access/', methods=['POST'])
+@views.post('/api/fileshare/access/')
 def fileshare_access():
 	# Form fields: token, id (which of the token's files, from the list).
 	record = get_record_for_token(request.form.get('token', ''), request.form.get('id', ''))
@@ -152,7 +152,7 @@ def fileshare_access():
 	return response
 
 
-@views.route('/api/fileshare/list/', methods=['POST'])
+@views.post('/api/fileshare/list/')
 def fileshare_list():
 	records = get_records_for_token(request.form.get('token', ''))
 	if not records:
@@ -161,7 +161,7 @@ def fileshare_list():
 	return jsonify({'files': [record.to_json() for record in records]})
 
 
-@views.route('/api/about-you/request-context/', methods=['GET'])
+@views.get('/api/about-you/request-context/')
 def about_you_request_context():
 	# Everything the server can see about this request, for the About You page.
 	# In production Waitress has already set remote_addr from Nginx's X-Forwarded-For.
@@ -182,12 +182,12 @@ def about_you_request_context():
 	return response
 
 
-@views.route('/api/messageboard/messages/', methods=['GET'])
+@views.get('/api/messageboard/messages/')
 def messageboard_messages():
 	return jsonify(board_store.snapshot())
 
 
-@views.route('/api/messageboard/messages/', methods=['POST'])
+@views.post('/api/messageboard/messages/')
 def messageboard_post_message():
 	raw_ip = request.remote_addr or ''
 

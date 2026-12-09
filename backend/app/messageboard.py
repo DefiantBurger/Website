@@ -8,6 +8,7 @@ import threading
 import time
 import unicodedata
 import uuid
+from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -147,13 +148,15 @@ class MessageBoardStore:
 		self, ttl_seconds: float = MESSAGE_TTL_SECONDS, max_messages: int = MAX_MESSAGES_STORED
 	):
 		self.ttl_seconds = ttl_seconds
-		self.max_messages = max_messages
-		self._messages: list[BoardMessageRecord] = []
+		self._messages: deque[BoardMessageRecord] = deque(maxlen=max_messages)
 		self._lock = threading.Lock()
 
 	def _purge_locked(self, now: float) -> None:
 		"""Drop expired messages. Caller holds `_lock`."""
-		self._messages = [msg for msg in self._messages if msg.expires_at_epoch > now]
+		self._messages = deque(
+			(msg for msg in self._messages if msg.expires_at_epoch > now),
+			maxlen=self._messages.maxlen,
+		)
 
 	def add_message(
 		self,
@@ -166,10 +169,6 @@ class MessageBoardStore:
 
 		with self._lock:
 			self._purge_locked(current_time)
-
-			# Enforce storage cap
-			while len(self._messages) >= self.max_messages:
-				self._messages.pop(0)
 
 			expires_epoch = current_time + self.ttl_seconds
 			record = BoardMessageRecord(

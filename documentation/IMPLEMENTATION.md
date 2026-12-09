@@ -92,7 +92,7 @@ Requests go through `fetchWithTimeout` (`lib/fetchTimeout.ts`), which gives up i
    tags: ["Tag1", "Tag2"]
    repo: "https://..."            # omit or leave empty for no link
    demo: "https://..."            # omit or leave empty for no link
-   published: true                # default: true; set false to hide
+   published: true                # default: false; only true publishes
    ---
    ```
 
@@ -103,7 +103,7 @@ If a project page shows "not found", check that:
 
 1. The file exists in `frontend/src/content/projects/`.
 2. Its `slug` (or file name, if no slug) matches the URL.
-3. It isn't `published: false`.
+3. It has `published: true`.
 4. The deployed build includes it (it was deployed after the file was added).
 
 #### Demos

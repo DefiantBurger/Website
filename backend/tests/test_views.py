@@ -2,8 +2,8 @@ import threading
 from io import BytesIO
 from unittest.mock import patch
 
+from fileshare_helpers import SALT, ciphertext, encrypted_name, token
 from flask import Request
-from test_fileshare import SALT, ciphertext, encrypted_name, token
 
 from app.fileshare import FileShareError
 

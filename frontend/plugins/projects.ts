@@ -22,6 +22,8 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Split a file into (YAML frontmatter, Markdown body); files without frontmatter return ({}, text). */
 export function splitFrontmatter(text: string): { meta: Record<string, unknown>; body: string } {
+  // A CRLF file would otherwise lose its frontmatter.
+  text = text.replace(/\r\n/g, '\n');
   const end = text.startsWith('---\n') ? text.indexOf('\n---\n', 3) : -1;
   if (end === -1) {
     return { meta: {}, body: text };
@@ -52,7 +54,8 @@ export function parseProject(fileName: string, text: string): ProjectSource {
     repo: String(meta.repo || ''),
     demo: String(meta.demo || ''),
     priority: Number.isNaN(priority) ? 0 : priority,
-    published: Boolean(meta.published ?? true),
+    // Opt-in, so a draft or a typo stays hidden.
+    published: meta.published === true,
     markdown: body,
   };
 }

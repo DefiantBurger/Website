@@ -27,7 +27,7 @@ if env == 'production':
 	@app.before_request
 	def log_request_info():
 		app.logger.info(
-			f'Received {request.method} request for {request.path!r} from {request.remote_addr}'
+			'Received %s request for %r from %s', request.method, request.path, request.remote_addr
 		)
 
 

@@ -6,18 +6,13 @@ Items are confirmed issues unless labelled **High** (priority), **Likely**, **Po
 
 1. `FLASK_ENV`, which Flask removed in 2.3, is reused as the app's own dev/production switch (`main.py`, `create_app`, `scripts/dev.sh`, `flaskapp.service.tftpl`), so it reads as Flask config. Rename it (e.g. `PERSONALWEBSITE_ENV`, like `PERSONALWEBSITE_INSTANCE_PATH`). `main.py` treats an unset value as production, so the deploy and the [config apply](./RUNBOOK.md#apply-vm-config-changes) for the unit file can land in either order.
 2. **Minor:** The message board's store and rate limiter and the footer's `uptime_cache` are module-level singletons shared by every app instance, which is why `conftest.py` resets them around each test. File share keeps its store in `app.extensions`, the Flask convention; the others should too.
-3. **Cleanup:** Log calls build their message with f-strings (`main.py`, `create_app`); pass arguments instead (`logger.info('... %s', path)`) and add Ruff's `G` rules to `extend-select` to keep it that way.
-4. **Cleanup:** Routes use `@views.route(path, methods=['GET'])` where `@views.get(path)` / `@views.post(path)` says the same thing.
-5. **Cleanup:** `MessageBoardStore` caps its list with `pop(0)`; a `collections.deque(maxlen=...)` enforces the cap itself.
-6. **Cleanup:** `test_views.py` imports helpers from `test_fileshare.py`. Move the shared ones (`token`, `ciphertext`, `encrypted_name`, `SALT`) into `conftest.py` or a non-test module, so test modules don't depend on each other.
 
 ## Frontend
 
-1. `splitFrontmatter` (`plugins/projects.ts`) only recognizes LF line endings. A write-up saved with CRLF loses its whole frontmatter and builds with the defaults, so a `published: false` draft goes live under a title made from its file name.
-2. **Cleanup:** `eslint.config.js` builds its config with `ts.config()`, which typescript-eslint deprecates in favor of ESLint's own `defineConfig()` (from `eslint/config`).
-3. **Cleanup:** `remark-math` and `rehype-katex` run only at build time but are listed in `dependencies`, while the rest of the Markdown pipeline is in `devDependencies`. `katex` belongs in `dependencies`, since the browser loads its CSS.
-4. **Cleanup:** `crypto.ts` hand-writes base64url conversion. `Uint8Array.prototype.toBase64({ alphabet: 'base64url', omitPadding: true })` and `Uint8Array.fromBase64` replace it, but only since September 2025 in every major browser, so switching drops File Share for browsers older than that.
-5. **Cleanup:** `app.css` defines the dark theme on `:root` and light as the override, although light is the default. The `--color-*-opacity-NN` names give the dark theme's opacity, which light doesn't use; `color-mix(in srgb, var(--color-text-primary) 10%, transparent)` would derive them from the base colors instead. The variables `demos/colormap.ts` reads must stay hex or `rgb()`.
+1. **Cleanup:** `eslint.config.js` builds its config with `ts.config()`, which typescript-eslint deprecates in favor of ESLint's own `defineConfig()` (from `eslint/config`).
+2. **Cleanup:** `remark-math` and `rehype-katex` run only at build time but are listed in `dependencies`, while the rest of the Markdown pipeline is in `devDependencies`. `katex` belongs in `dependencies`, since the browser loads its CSS.
+3. **Cleanup:** `crypto.ts` hand-writes base64url conversion. `Uint8Array.prototype.toBase64({ alphabet: 'base64url', omitPadding: true })` and `Uint8Array.fromBase64` replace it, but only since September 2025 in every major browser, so switching drops File Share for browsers older than that.
+4. **Cleanup:** `app.css` defines the dark theme on `:root` and light as the override, although light is the default. The `--color-*-opacity-NN` names give the dark theme's opacity, which light doesn't use; `color-mix(in srgb, var(--color-text-primary) 10%, transparent)` would derive them from the base colors instead. The variables `demos/colormap.ts` reads must stay hex or `rgb()`.
 
 ## CI
 

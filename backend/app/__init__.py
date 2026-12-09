@@ -24,7 +24,7 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
 
 	@app.errorhandler(404)
 	def page_not_found(e):
-		current_app.logger.warning(f'404 Not Found: {request.path!r} from {request.remote_addr}')
+		current_app.logger.warning('404 Not Found: %r from %s', request.path, request.remote_addr)
 		return jsonify({'error': 'Not Found'}), 404
 
 	# Werkzeug raises this before any view runs, so the blueprint's ApiError handler never sees it.
