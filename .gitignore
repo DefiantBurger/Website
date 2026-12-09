@@ -72,3 +72,4 @@ backend/instance/*
 
 # Lighthouse report
 lighthouse-report.json
+frontend/lighthouse-reports/
