@@ -2,8 +2,8 @@
 // JSON report per page to lighthouse-reports/<timestamp>/ and prints a score table.
 // Exits 1 if any page fails to audit.
 //
-//   pnpm lighthouse                          # every page on production, mobile
-//   pnpm lighthouse --desktop                # desktop preset instead
+//   pnpm lighthouse                          # every page on production, desktop
+//   pnpm lighthouse --mobile                 # mobile (default Lighthouse) settings instead
 //   pnpm lighthouse /about /projects         # only these paths
 //   LIGHTHOUSE_BASE_URL=http://localhost:4173 pnpm lighthouse
 //
@@ -77,7 +77,7 @@ async function audit(path: string, outBase: string, desktop: boolean): Promise<S
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  const desktop = args.includes('--desktop');
+  const desktop = !args.includes('--mobile');
   const only = args.filter((arg) => !arg.startsWith('--'));
   const paths = only.length > 0 ? only : await sitemapPaths();
 
