@@ -280,8 +280,8 @@
 <PageHeader title="Utilities / {routeDefinitions.scheduler.meta.title}">
   <p>
     Drag courses between semesters and inspect prerequisite health in real time. The default
-    schedule is my own. Course data may not be fully accurate; please report any issues <a
-      href={pathFor('contact')}>here</a
+    schedule is my own. Course data may not be fully accurate; please <a href={pathFor('contact')}
+      >report any issues</a
     >.
   </p>
 </PageHeader>
