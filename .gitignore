@@ -70,6 +70,5 @@ backend/instance/*
 .playwright-mcp
 .playwright-mcp/*
 
-# Lighthouse report
-lighthouse-report.json
+# Lighthouse reports
 frontend/lighthouse-reports/

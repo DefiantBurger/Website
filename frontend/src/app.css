@@ -71,6 +71,12 @@ body {
   height: 100%;
 }
 
+/* Lazy-loaded pages grow past the viewport after first paint; without a reserved
+   gutter the scrollbar appears then and shifts every centered element (CLS). */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: var(--color-bg-dark);
   color: var(--color-text-primary);
