@@ -30,7 +30,7 @@
       {/if}
       · {__BUILD_DATE__}
     </li>
-    <li>
+    <li class="uptime">
       <!-- Without a number, a plain link keeps the status page reachable. -->
       <!-- Better Stack's headline figure covers its 90-day history, so the numbers differ. -->
       <ExternalLink
@@ -63,6 +63,13 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.25rem 2rem;
+  }
+
+  /* Wide enough for "uptime 100.00% (30d)", so the row wraps the same before and
+     after the uptime loads instead of the footer growing a line (layout shift). */
+  .uptime {
+    min-width: 20ch;
+    text-align: center;
   }
 
   .label {

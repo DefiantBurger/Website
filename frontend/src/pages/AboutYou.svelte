@@ -128,6 +128,8 @@
 
     {#if serverSnapshot.busy}
       <p class="place">Locating you<span class="cursor">_</span></p>
+      <!-- Holds the subtitle's line so the list below doesn't shift when it arrives. -->
+      <p class="place-sub" aria-hidden="true">&nbsp;</p>
     {:else if serverSnapshot.error}
       <p class="place">Somewhere</p>
       <p class="place-sub">{serverSnapshot.error}</p>
@@ -148,6 +150,9 @@
         <li>
           Your IP address is <strong>{requestContext.network.clientIp}</strong>.
         </li>
+      {:else if serverSnapshot.busy}
+        <!-- Holds the line while loading, so the lines below don't shift when the IP arrives. -->
+        <li>Your IP address is <span class="cursor">_</span></li>
       {/if}
       <li>
         You're using <strong>{browser.name}</strong>
@@ -165,7 +170,7 @@
         It's <strong>{localTime}</strong> where you are ({browser.timezone}){#if geo?.timezone && geo.timezone === browser.timezone},
           which matches your IP's location.{:else if geo?.timezone}, but your IP suggests <strong
             >{geo.timezone}</strong
-          >. A VPN, maybe?{:else}.{/if}
+          >. A VPN, maybe?{:else if serverSnapshot.busy}, checking that against your IP...{:else}.{/if}
       </li>
     </ul>
   </div>

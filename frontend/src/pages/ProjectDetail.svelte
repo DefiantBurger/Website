@@ -58,6 +58,8 @@
         startOnLoad: false,
         securityLevel: 'strict',
         theme: mermaidTheme,
+        // Mermaid 12 defaults to ELK, a 1.5 MB layout engine; dagre is already loaded.
+        layout: 'dagre',
         // The dark theme's gray edge-label box fails contrast; use the diagram background.
         themeVariables: { edgeLabelBackground: surface },
       });
@@ -128,7 +130,7 @@
 
 {#await pagePromise}
   <PageMeta title="Project Details" description={PROJECT_FALLBACK_DESCRIPTION} />
-  <StatusMessage kind="loading" message="Loading project..." />
+  <StatusMessage kind="loading" message="Loading project..." fillScreen />
 {:then project}
   <PageMeta title={project.title} description={project.summary || PROJECT_FALLBACK_DESCRIPTION} />
   <header class="terminal-box">

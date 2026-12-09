@@ -287,7 +287,7 @@
 </PageHeader>
 
 {#if load.busy}
-  <StatusMessage kind="loading" message="Loading scheduler..." />
+  <StatusMessage kind="loading" message="Loading scheduler..." fillScreen />
 {:else if load.error}
   <StatusMessage kind="error" message={load.error} />
 {:else}
