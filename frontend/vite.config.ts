@@ -2,12 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { cspHashes } from './plugins/cspHashes.ts';
 import { precompress } from './plugins/precompress.ts';
 import { projectsPlugin, readPublishedProjects } from './plugins/projects.ts';
 import { routeHtml } from './plugins/routeHtml.ts';
 import { SITE_ORIGIN } from './src/lib/site.ts';
 
 const PROJECTS_DIR = resolve(import.meta.dirname, 'src/content/projects');
+const NGINX_CONF = resolve(import.meta.dirname, '../infrastructure/vm/nginx.conf.tftpl');
 
 // CI sets GITHUB_SHA; local builds ask git, and a missing repo just leaves no link.
 function buildSha(): string {
@@ -21,8 +23,14 @@ function buildSha(): string {
   }
 }
 
+// The browser only ever calls its own origin: Nginx forwards /api to Flask in production,
+// and these servers do it locally. PORT is the backend's port, as in scripts/dev.sh.
+const apiProxy = { '/api': `http://localhost:${process.env.PORT ?? 5000}` };
+
 // https://vite.dev/config/
 export default defineConfig({
+  server: { proxy: apiProxy },
+  preview: { proxy: apiProxy },
   define: {
     __BUILD_SHA__: JSON.stringify(buildSha()),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
@@ -31,6 +39,7 @@ export default defineConfig({
     svelte(),
     projectsPlugin(PROJECTS_DIR),
     routeHtml(SITE_ORIGIN, () => readPublishedProjects(PROJECTS_DIR)),
+    cspHashes(NGINX_CONF),
     precompress(),
   ],
 });

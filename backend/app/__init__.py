@@ -13,13 +13,6 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
 	# static_folder=None: Nginx serves the frontend, and Flask has no static files of its own.
 	app = Flask(__name__, instance_path=instance_path, static_folder=None)
 
-	# Production serves the frontend from the same origin, so CORS is only needed
-	# for the Vite dev server, which runs on a different port.
-	if os.getenv('FLASK_ENV') == 'development':
-		from flask_cors import CORS  # A dev dependency, so production never imports it.
-
-		CORS(app, resources={r'/api/*': {'origins': '*'}})
-
 	# The file cap plus headroom for multipart overhead. Kept below nginx's 81M so
 	# oversized uploads get this app's JSON 413, not nginx's HTML one.
 	app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_BYTES + 1024 * 1024

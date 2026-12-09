@@ -2,12 +2,6 @@
 import { fetchWithTimeout, type TimedRequestInit } from './fetchTimeout';
 import { postWithProgress, type ProgressRequestInit } from './postWithProgress';
 
-// Without VITE_BACKEND_URL, dev talks to the local Flask server and production
-// builds use the page's own origin (never the visitor's localhost).
-const BACKEND_BASE_URL =
-  (import.meta.env.VITE_BACKEND_URL as string | undefined) ??
-  (import.meta.env.DEV ? 'http://localhost:5000' : '');
-
 // Shown for non-JSON error bodies (e.g. Nginx's HTML pages), which aren't meant for users.
 const STATUS_MESSAGES: Record<number, string> = {
   413: 'The upload is too large.',
@@ -54,7 +48,7 @@ async function readErrorMessage(response: Response): Promise<string> {
  * Gives up after `DEFAULT_TIMEOUT_MS` without response headers unless `init.timeoutMs` says otherwise.
  */
 export async function apiFetch(path: string, init?: TimedRequestInit): Promise<Response> {
-  return ensureOk(await fetchWithTimeout(`${BACKEND_BASE_URL}${path}`, init));
+  return ensureOk(await fetchWithTimeout(path, init));
 }
 
 async function ensureOk(response: Response): Promise<Response> {
@@ -65,8 +59,8 @@ async function ensureOk(response: Response): Promise<Response> {
 }
 
 /**
- * Like `apiFetch`, but parses the body as JSON. A non-JSON body (e.g. the dev
- * server's index.html when the backend URL is wrong) is reported explicitly.
+ * Like `apiFetch`, but parses the body as JSON. A non-JSON body (e.g. a page served
+ * because `/api` didn't reach Flask) is reported explicitly.
  */
 export async function apiJson<T>(path: string, init?: TimedRequestInit): Promise<T> {
   return readJson<T>(await apiFetch(path, init), path);
@@ -77,7 +71,7 @@ export async function apiPostJsonWithProgress<T>(
   path: string,
   init: ProgressRequestInit,
 ): Promise<T> {
-  const response = await ensureOk(await postWithProgress(`${BACKEND_BASE_URL}${path}`, init));
+  const response = await ensureOk(await postWithProgress(path, init));
   return readJson<T>(response, path);
 }
 

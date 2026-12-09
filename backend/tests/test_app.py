@@ -65,11 +65,9 @@ def test_unhandled_exception_returns_json_500(app):
 	assert res.get_json() == {'error': 'Internal Server Error'}
 
 
-@pytest.mark.parametrize(
-	('flask_env', 'allowed_origins'),
-	[('production', [None]), ('development', ['*', 'https://example.com'])],
-)
-def test_cors_only_in_development(monkeypatch, tmp_path, flask_env, allowed_origins):
+# The frontend reaches the API on its own origin (Nginx, or Vite's proxy in development).
+@pytest.mark.parametrize('flask_env', ['production', 'development'])
+def test_no_cross_origin_access(monkeypatch, tmp_path, flask_env):
 	monkeypatch.setenv('FLASK_ENV', flask_env)
 	app = create_app(
 		test_config={'SECRET_KEY': 'test-key', 'TESTING': True}, instance_path=str(tmp_path)
@@ -77,7 +75,7 @@ def test_cors_only_in_development(monkeypatch, tmp_path, flask_env, allowed_orig
 	client = app.test_client()
 	res = client.get('/api/messageboard/messages/', headers={'Origin': 'https://example.com'})
 	assert res.status_code == 200
-	assert res.headers.get('Access-Control-Allow-Origin') in allowed_origins
+	assert 'Access-Control-Allow-Origin' not in res.headers
 
 
 def test_flask_body_limit_fits_under_nginx_upload_limit(app):

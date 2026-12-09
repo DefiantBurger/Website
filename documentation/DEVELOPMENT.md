@@ -8,7 +8,7 @@ Scripts live in `scripts/` (Terraform's stay in `infrastructure/`), and the root
 
 | Recipe | Script | Does |
 | --- | --- | --- |
-| `just dev` | `dev.sh` | Runs the backend on :5000 and the Vite dev server on :5173, stops both on Ctrl+C, and defaults the [environment](#environment). |
+| `just dev` | `dev.sh` | Runs the backend on :5000 and the Vite dev server on :5173 (which forwards `/api/` to the backend, like Nginx in production), stops both on Ctrl+C, and defaults the [environment](#environment). |
 | `just test` | `test.sh` | Every [check](#checks) except the VM script tests; `--no-browser` skips smoke + a11y. |
 | `just format` | `format.sh` | Formats every file (Ruff + Prettier). |
 | `just check-docs` | `check-docs.sh` | Checks that links between docs resolve, and that doc names and headings mentioned in code still exist. |
@@ -24,10 +24,9 @@ Scripts live in `scripts/` (Terraform's stay in `infrastructure/`), and the root
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `FLASK_ENV` | `development` | `development`: Flask debug server + CORS on `/api/*`. `production` (the default when running `main.py` directly): Waitress on `127.0.0.1`. |
-| `PORT` | `5000` | Backend port. |
+| `FLASK_ENV` | `development` | `development`: Flask debug server. `production` (the default when running `main.py` directly): Waitress on `127.0.0.1`. |
+| `PORT` | `5000` | Backend port, which Vite's `/api/` proxy also reads. |
 | `SECRET_KEY` | `local-dev-secret` | Required by the backend; also the file-share label pepper. |
-| `VITE_BACKEND_URL` | `http://localhost:$PORT` | API base URL. If unset, dev builds use `http://localhost:5000` and production builds use the page's own origin. |
 
 Nothing reads a `.env` file automatically; to use one, run `uv run --env-file .env main.py` from `backend/`.
 
@@ -50,7 +49,7 @@ just check-docs                          # doc links
 - **Unit tests** (`frontend/tests/unit/*.test.ts`) use Node's built-in runner and cover pure logic only: code using runes (`.svelte.ts`) or `import.meta.env` can't load outside Vite, so keep testable logic in plain `.ts` modules. `tests/unit/resolve-ts.ts` lets Node resolve the source's extensionless imports. A test marked `{ todo }` documents a known bug without failing the suite.
 - **`pnpm smoke`** loads every route and fails on a missing heading, an uncaught exception, a console error, or a 4xx/5xx API response, then checks client-side navigation, trailing-slash redirects, the 404 suggestion, theme persistence, the mobile nav menu, and opening the shell to run `cd`.
 - **`pnpm a11y`** runs axe-core (WCAG 2.2 A/AA plus best practices) on every route, one project page, and two 404 paths (an unknown page and an unknown project), in both themes at desktop and phone width, with the shell open on the home page. Nothing is excluded, Mermaid diagrams included. Screen-reader flow, focus handling, and drag-and-drop still need a manual check.
-- Both browser scripts need the dev servers running, drive the installed Google Chrome through `playwright-core` (or run `pnpm exec playwright-core install chromium`), and accept `TEST_BASE_URL` to target another host.
+- Both browser scripts need the site running (`just dev`, or the backend plus `pnpm preview` on :4173, which proxies `/api/` the same way), drive the installed Google Chrome through `playwright-core` (or run `pnpm exec playwright-core install chromium`), and accept `TEST_BASE_URL` to target another host.
 
 ### VM Script Tests
 
@@ -62,7 +61,7 @@ It needs Docker, shellcheck, Terraform, uv, and `tf.sh`'s gcloud login (renderin
 
 ### CI
 
-The workflows set up uv, pnpm, and Node through `.github/actions/setup`. ***Test*** (`test.yaml`) runs on PRs and on pushes to `main` that change more than docs: backend `ruff check`, `ruff format --check`, and `pytest --cov=app` (coverage to Codecov); frontend `lint`, `format:check`, `check`, `test`, and `build`. Lint and format problems only warn. It skips the browser checks and `check-docs.sh`. ***Infra*** (`infra.yaml`) runs on PRs and pushes to `main` that change `infrastructure/` or `scripts/`, with no credentials: `terraform fmt -check` and shellcheck (warn), `terraform validate` (on `init -backend=false`), and the swap-ordering and `wait-for-vm.sh` [VM script tests](#vm-script-tests). The rest of those tests need Docker and Terraform state, so they stay local. Keep its `terraform_version` at the version you apply with. *Deploy* is described under [Infrastructure](./INFRASTRUCTURE.md#deploy-workflow).
+The workflows set up uv, pnpm, and Node through `.github/actions/setup`. ***Test*** (`test.yaml`) runs on PRs and on pushes to `main` that change more than docs: backend `ruff check`, `ruff format --check`, and `pytest --cov=app` (coverage to Codecov); frontend `lint`, `format:check`, `check`, `test`, and `build`; and `pnpm smoke` and `pnpm a11y` against the build in `pnpm preview`, with the backend behind its proxy. Lint and format problems only warn. It skips `check-docs.sh`. ***Infra*** (`infra.yaml`) runs on PRs and pushes to `main` that change `infrastructure/` or `scripts/`, with no credentials: `terraform fmt -check` and shellcheck (warn), `terraform validate` (on `init -backend=false`), and the swap-ordering and `wait-for-vm.sh` [VM script tests](#vm-script-tests). The rest of those tests need Docker and Terraform state, so they stay local. Keep its `terraform_version` at the version you apply with. *Deploy* is described under [Infrastructure](./INFRASTRUCTURE.md#deploy-workflow).
 
 ## Updating Dependencies
 

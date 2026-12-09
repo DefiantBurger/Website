@@ -15,7 +15,6 @@ FRONTEND_CMD=(pnpm run dev)
 export FLASK_ENV="${FLASK_ENV:-development}"
 export PORT="${PORT:-5000}"
 export SECRET_KEY="${SECRET_KEY:-local-dev-secret}"
-export VITE_BACKEND_URL="${VITE_BACKEND_URL:-http://localhost:${PORT}}"
 
 # Job control gives each background server its own process group, so cleanup
 # can signal the whole tree. Killing just the subshell PID orphans whatever it

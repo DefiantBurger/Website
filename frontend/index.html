@@ -6,6 +6,15 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Applies a saved dark theme before the first paint (the bundle runs too late). The CSP
+         in nginx.conf.tftpl allows it by hash, so any edit needs a new hash there. -->
+    <script>
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch {}
+    </script>
     <!-- Title, description, canonical, and Open Graph tags, filled in per route by
          plugins/routeHtml.ts. -->
     <!-- route-head -->

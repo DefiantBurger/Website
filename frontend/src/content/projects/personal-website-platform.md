@@ -90,7 +90,7 @@ This split keeps backend logic simple while still enabling complex interaction i
 - Shared fetch helpers and UI components used by every page
 - Build-time generation of per-route HTML, `sitemap.xml`, and JSON-LD structured data from the route table
 - Build-time Markdown rendering for project write-ups (see [Project Content System](#user-content-project-content-system))
-- Unit tests on Node's built-in test runner, plus a browser smoke test and an axe-core accessibility scan of every route
+- Unit tests on Node's built-in test runner, plus a browser smoke test and an axe-core accessibility scan of every route, all run in CI
 
 #### Frontend Responsibilities
 
@@ -132,7 +132,7 @@ I intentionally moved logic toward the client for responsiveness and lower backe
 ### Backend
 
 - Flask application factory + a single blueprint
-- Waitress in production; CORS enabled only in development
+- Waitress in production
 - Separate modules for file-share storage and message-board logic, with a shared `ApiError` base that the blueprint turns into JSON error responses
 - A background thread that sweeps expired file-share files every minute
 - A `/api/health/` endpoint used by deploys
@@ -364,9 +364,9 @@ Key practices in the current implementation:
 
 - no open web ports: all traffic arrives through the Cloudflare Tunnel
 - HTTPS enforced by Cloudflare, plus an Nginx redirect and HSTS
-- an enforced Content Security Policy that allows no inline scripts
+- an enforced Content Security Policy that allows only one inline script, by its hash, which the build checks
 - DNSSEC, CAA records limiting which authorities can issue certificates, and a `p=reject` DMARC policy
-- CORS enabled only in development; production is same-origin
+- same-origin API calls everywhere (a dev-server proxy locally), so no CORS
 - Markdown sanitized at build time; message-board text stripped of control and invisible characters and rendered as plain text
 - file-share downloads always served as `application/octet-stream` with `nosniff`
 - secrets fetched from Secret Manager at boot
@@ -380,7 +380,6 @@ Areas to strengthen:
 
 ## What I Would Improve Next
 
-1. Run the browser smoke test and accessibility scan in CI, not just locally.
-2. Add a QR code to File Share for moving the access key to a phone.
-3. Move Terraform state to a remote encrypted backend and bring Cloudflare Email Routing under Terraform.
-4. Expand write-ups with screenshots, more interactive demos embedded in the text, and deeper implementation notes per project.
+1. Add a QR code to File Share for moving the access key to a phone.
+2. Move Terraform state to a remote encrypted backend and bring Cloudflare Email Routing under Terraform.
+3. Expand write-ups with screenshots, more interactive demos embedded in the text, and deeper implementation notes per project.

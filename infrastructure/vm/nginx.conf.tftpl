@@ -57,9 +57,10 @@ server {
 	add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 	add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
 	add_header Cross-Origin-Opener-Policy "same-origin" always;
+	# The script-src hash is index.html's theme script (the frontend build checks it);
 	# style-src needs 'unsafe-inline' for Mermaid diagrams and Svelte transitions;
 	# img-src allows the About You map's tiles.
-	add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+	add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-rN8ZpAIr7UWr79govv3xMPEsfPajaGzYNYL7c5eslV8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 
 	# Rate-limit the API only: a page load requests ~20 assets at once, which
 	# would trip the limit on a cold Cloudflare cache.

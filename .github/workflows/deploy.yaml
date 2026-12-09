@@ -36,7 +36,7 @@ jobs:
         working-directory: frontend
         run: |
           pnpm install --frozen-lockfile
-          VITE_BACKEND_URL="https://$DOMAIN" pnpm build
+          pnpm build
 
       # The VM installs exactly these hash-pinned versions from uv.lock.
       - name: Export backend requirements

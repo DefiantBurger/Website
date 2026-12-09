@@ -7,7 +7,7 @@ How the code is organized. Running and testing it is in [Development](./DEVELOPM
 | File | Role |
 | --- | --- |
 | `main.py` | Builds the app and starts the dev server or Waitress based on `FLASK_ENV`. In production Waitress trusts only Nginx's `X-Forwarded-For`/`-Proto`, so `request.remote_addr` is the visitor's IP; `main.py` also logs each request (Waitress has no access log) and starts the file-share expiry sweeper. |
-| `app/__init__.py` | `create_app()`: requires `SECRET_KEY`, caps request bodies at `MAX_FILE_BYTES` + 1 MiB (~81 MB), enables CORS in development (`flask-cors` is a dev dependency), registers the `views` blueprint, and returns every HTTP error, 500s included, as JSON `{"error": ...}`. |
+| `app/__init__.py` | `create_app()`: requires `SECRET_KEY`, caps request bodies at `MAX_FILE_BYTES` + 1 MiB (~81 MB), registers the `views` blueprint, and returns every HTTP error, 500s included, as JSON `{"error": ...}`. |
 | `app/views.py` | All routes and the Cloudflare location-header helpers. Turns any `ApiError` into a JSON `{error}` response. |
 | `app/errors.py` | `ApiError(message, status_code)`, the base for `FileShareError` and `MessageBoardError`. |
 | `app/fileshare.py` | File-share storage, expiry, and eviction (the browser encrypts; see [Utilities](./UTILITIES.md#file-share)). |
@@ -54,7 +54,7 @@ A terminal panel docked to the bottom of every page, opened with `` ` `` or `/` 
 
 - `lib/components/Nav.svelte`: navigation, the shell button, and the theme toggle. Below 768px the links and theme toggle move into a `[menu]` dropdown drawn over the page, so the sticky bar stays one row.
 - `lib/components/Footer.svelte`: build commit and date (`__BUILD_SHA__`/`__BUILD_DATE__`, from `define` in `vite.config.ts`; CI's `GITHUB_SHA`, else `git rev-parse HEAD`), and uptime from `/api/site-info/`, which links to the status page (a plain "status" link if uptime is unavailable) with a hover noting the status page averages up to 90 days.
-- `lib/theme.svelte.ts`: the current theme (persisted in `localStorage`, applied via `data-theme`).
+- `lib/theme.svelte.ts`: the current theme (persisted in `localStorage`, applied via `data-theme`). An inline script in `index.html` applies a saved dark theme before the first paint, so it doesn't flash light while the bundle loads.
 - `lib/components/PageHeader.svelte`: page title, optional description, and an `actions` snippet.
 - `lib/components/Panel.svelte`: a titled `.terminal-box` section (or `<form>` via `element`); `compact` makes a smaller nested panel with an `h3`.
 - `lib/components/LinkCard.svelte`: a card whose whole area links somewhere (Home, Projects, Utilities). Body content goes in its `children` snippet.

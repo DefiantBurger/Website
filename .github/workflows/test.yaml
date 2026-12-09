@@ -58,3 +58,42 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+
+  # The smoke test and a11y scan, against the production build with Flask behind
+  # vite preview's /api proxy. GitHub's Ubuntu runners come with Google Chrome.
+  test-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          python: true
+          node: true
+      - run: uv sync --frozen --no-dev
+        working-directory: backend
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: frontend
+      - name: Start the backend and the built frontend
+        id: start
+        env:
+          SECRET_KEY: ci-only
+        run: |
+          (cd backend && nohup uv run --no-dev main.py > "$RUNNER_TEMP/backend.log" 2>&1 &)
+          (cd frontend && nohup pnpm preview --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &)
+          # Through the proxy, so this waits for both servers.
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:4173/api/health/
+      - run: pnpm smoke
+        working-directory: frontend
+        env:
+          TEST_BASE_URL: http://localhost:4173
+      - run: pnpm a11y
+        # Still scan when the smoke test fails.
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        working-directory: frontend
+        env:
+          TEST_BASE_URL: http://localhost:4173
+      - name: Server logs
+        if: failure()
+        run: cat "$RUNNER_TEMP/backend.log" "$RUNNER_TEMP/preview.log"

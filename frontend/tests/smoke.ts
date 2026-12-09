@@ -157,6 +157,19 @@ const siteChecks: Check[] = [
       }),
   },
   {
+    name: "index.html's inline script applies a saved theme before the app loads",
+    run: (browser) =>
+      withPage(browser, async (page) => {
+        await page.context().addInitScript(() => localStorage.setItem('theme', 'dark'));
+        // With no script files loading, only the inline script can set the theme.
+        await page.route('**/*', (route) =>
+          route.request().resourceType() === 'script' ? route.abort() : route.continue(),
+        );
+        await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+        assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+      }),
+  },
+  {
     name: 'shell opens with backtick and cd navigates',
     run: (browser) =>
       withPage(browser, async (page) => {

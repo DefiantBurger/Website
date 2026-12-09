@@ -25,7 +25,7 @@ flowchart LR
 | Layer | Components |
 | --- | --- |
 | Frontend | Svelte 5, TypeScript, Vite, custom History API router, unified/remark/rehype Markdown pipeline with KaTeX math (build time), Mermaid |
-| Backend | Flask app factory + one blueprint, Waitress in production, Flask-CORS (development only); file-share encryption runs in the browser (WebCrypto) |
+| Backend | Flask app factory + one blueprint, Waitress in production; file-share encryption runs in the browser (WebCrypto) |
 | Infrastructure | Terraform, GCE e2-micro (Debian 13), Nginx, systemd, Cloudflare DNS + Tunnel + Managed Transforms, Google Secret Manager, Cloud Storage (release bucket) |
 | CI/CD | GitHub Actions (test; manual package + deploy over IAP SSH with Workload Identity Federation) |
 
@@ -48,7 +48,7 @@ flowchart LR
 
 1. **No open web ports.** All traffic arrives through the Cloudflare Tunnel; Nginx and Flask listen only on loopback. Cloudflare-set headers (`CF-Connecting-IP`, visitor location headers) are therefore trustworthy.
 2. **HTTPS** is enforced by Cloudflare plus an Nginx redirect and HSTS. Nginx also sets security headers and rate-limits `/api/` per visitor IP ([details](./INFRASTRUCTURE.md#runtime-on-the-vm)).
-3. **CORS** is enabled only when `FLASK_ENV=development`; production is same-origin.
+3. **Same-origin only.** The frontend calls `/api/` on its own origin, which Nginx forwards to Flask (Vite's proxy does it locally), so Flask allows no cross-origin requests.
 4. **Untrusted content.** Project Markdown is sanitized at build time; message-board text has control and invisible characters stripped and is rendered as plain text; file-share downloads are always `application/octet-stream`.
 5. **Secrets** are fetched from Secret Manager by the VM at boot, never templated into Terraform output ([Secrets](./INFRASTRUCTURE.md#secrets)).
 6. **Deploys.** Only GitHub Actions jobs on `main` in the `production` environment can get credentials, through Workload Identity Federation (no stored keys). The deployer reaches the VM only over IAP SSH as a non-admin OS Login user whose one root action is a deploy script that accepts only app code and hash-pinned wheels ([details](./INFRASTRUCTURE.md#releases)). Only the deployer can write the release bucket that new VMs install from.
