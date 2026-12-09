@@ -93,7 +93,7 @@ def health():
 @views.get('/api/site-info/')
 def site_info():
 	"""Footer data. Kept apart from /api/health/ so deploy checks never depend on Better Stack."""
-	response = jsonify({'uptime': uptime.uptime_cache.get()})
+	response = jsonify({'uptime': uptime.uptime_cache().get()})
 	response.headers['Cache-Control'] = 'public, max-age=300'
 	return response
 
@@ -184,7 +184,7 @@ def about_you_request_context():
 
 @views.get('/api/messageboard/messages/')
 def messageboard_messages():
-	return jsonify(board_store.snapshot())
+	return jsonify(board_store().snapshot())
 
 
 @views.post('/api/messageboard/messages/')
@@ -192,7 +192,7 @@ def messageboard_post_message():
 	raw_ip = request.remote_addr or ''
 
 	# Rate limit before validating so rejected posts still count toward the limit.
-	if not board_rate_limiter.check_and_record(raw_ip):
+	if not board_rate_limiter().check_and_record(raw_ip):
 		raise ApiError('You are posting too quickly. Please wait a few seconds.', 429)
 
 	# Capped while reading, so an oversized body is never read in full. Werkzeug cuts a
@@ -208,5 +208,5 @@ def messageboard_post_message():
 	data = request.get_json(silent=True)
 	text = data.get('text') if isinstance(data, dict) else None
 
-	record = board_store.add_message(text, raw_ip)
+	record = board_store().add_message(text, raw_ip)
 	return jsonify(record.to_json()), 201

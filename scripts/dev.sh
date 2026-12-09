@@ -12,7 +12,7 @@ FRONTEND_CMD=(pnpm run dev)
 # shellcheck source=/dev/null
 [ -s "$HOME/.nvm/nvm.sh" ] && \. "$HOME/.nvm/nvm.sh"
 
-export FLASK_ENV="${FLASK_ENV:-development}"
+export PERSONALWEBSITE_ENV="${PERSONALWEBSITE_ENV:-development}"
 export PORT="${PORT:-5000}"
 export SECRET_KEY="${SECRET_KEY:-local-dev-secret}"
 

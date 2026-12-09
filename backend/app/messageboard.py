@@ -12,6 +12,8 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from flask import Flask, current_app
+
 from .errors import ApiError
 
 MESSAGE_TTL_SECONDS = 60.0
@@ -136,10 +138,6 @@ class RateLimiter:
 
 			return True
 
-	def reset(self) -> None:
-		with self._lock:
-			self._requests.clear()
-
 
 class MessageBoardStore:
 	"""Thread-safe list of messages that expire after `ttl_seconds`; the oldest is dropped beyond `max_messages`."""
@@ -196,10 +194,15 @@ class MessageBoardStore:
 			'maxMessageLength': MAX_MESSAGE_LENGTH,
 		}
 
-	def reset(self) -> None:
-		with self._lock:
-			self._messages.clear()
+
+def init_app(app: Flask) -> None:
+	app.extensions['messageboard'] = MessageBoardStore()
+	app.extensions['messageboard_rate_limiter'] = RateLimiter()
 
 
-board_store = MessageBoardStore()
-board_rate_limiter = RateLimiter()
+def board_store() -> MessageBoardStore:
+	return current_app.extensions['messageboard']
+
+
+def board_rate_limiter() -> RateLimiter:
+	return current_app.extensions['messageboard_rate_limiter']

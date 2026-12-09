@@ -10,7 +10,7 @@ ConditionPathExists=${app_path}/current/backend/main.py
 User=flaskapp
 WorkingDirectory=${app_path}/current/backend
 EnvironmentFile=/etc/personalwebsite/secrets.env
-Environment="FLASK_ENV=production"
+Environment="PERSONALWEBSITE_ENV=production"
 Environment="PERSONALWEBSITE_INSTANCE_PATH=${data_path}"
 Environment="PORT=${backend_port}"
 ExecStart=${app_path}/current/backend/.venv/bin/python3 main.py

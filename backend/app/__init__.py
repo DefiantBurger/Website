@@ -3,7 +3,7 @@ import os
 from flask import Flask, current_app, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-from . import fileshare
+from . import fileshare, messageboard, uptime
 from .fileshare import MAX_FILE_BYTES
 from .views import views
 
@@ -38,6 +38,8 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
 		return jsonify({'error': e.name}), e.code
 
 	fileshare.init_app(app)
+	messageboard.init_app(app)
+	uptime.init_app(app)
 	app.register_blueprint(views, url_prefix='/')
 
 	return app

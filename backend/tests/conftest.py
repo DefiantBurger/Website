@@ -3,7 +3,6 @@ import threading
 import pytest
 
 from app import create_app, fileshare
-from app.messageboard import board_rate_limiter, board_store
 
 TEST_SECRET_KEY = 'test-secret-key'
 
@@ -35,13 +34,3 @@ def fresh_transfer_slots(monkeypatch):
 	monkeypatch.setattr(
 		fileshare, '_transfer_slots', threading.BoundedSemaphore(fileshare.MAX_CONCURRENT_TRANSFERS)
 	)
-
-
-@pytest.fixture(autouse=True)
-def clean_messageboard():
-	"""The board store and rate limiter are module-level singletons, so reset them around every test."""
-	board_store.reset()
-	board_rate_limiter.reset()
-	yield
-	board_store.reset()
-	board_rate_limiter.reset()

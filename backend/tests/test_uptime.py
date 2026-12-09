@@ -124,19 +124,19 @@ def test_failure_before_any_success_returns_none():
 	assert UptimeCache(fetch=fetch, clock=FakeClock()).get() is None
 
 
-def test_site_info_endpoint(client, monkeypatch):
-	monkeypatch.setattr(uptime, 'uptime_cache', UptimeCache(fetch=lambda: _payload([_day(0)])))
+def test_site_info_endpoint(app, client):
+	app.extensions['uptime'] = UptimeCache(fetch=lambda: _payload([_day(0)]))
 	res = client.get('/api/site-info/')
 	assert res.status_code == 200
 	assert res.get_json() == {'uptime': {'percent': 100.0, 'days': 1}}
 	assert res.headers['Cache-Control'] == 'public, max-age=300'
 
 
-def test_site_info_endpoint_without_uptime(client, monkeypatch):
+def test_site_info_endpoint_without_uptime(app, client):
 	def fetch():
 		raise OSError('down')
 
-	monkeypatch.setattr(uptime, 'uptime_cache', UptimeCache(fetch=fetch))
+	app.extensions['uptime'] = UptimeCache(fetch=fetch)
 	assert client.get('/api/site-info/').get_json() == {'uptime': None}
 
 

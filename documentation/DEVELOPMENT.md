@@ -24,7 +24,7 @@ Scripts live in `scripts/` (Terraform's stay in `infrastructure/`), and the root
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `FLASK_ENV` | `development` | `development`: Flask debug server. `production` (the default when running `main.py` directly): Waitress on `127.0.0.1`. |
+| `PERSONALWEBSITE_ENV` | `development` | `development`: Flask debug server. `production` (the default when running `main.py` directly): Waitress on `127.0.0.1`. |
 | `PORT` | `5000` | Backend port, which Vite's `/api/` proxy also reads. |
 | `SECRET_KEY` | `local-dev-secret` | Required by the backend; also the file-share label pepper. |
 

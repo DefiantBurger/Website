@@ -9,7 +9,7 @@ from app import create_app
 from app.fileshare import start_expiry_sweeper
 
 # Any value other than "development" or "production" starts no server.
-env = os.getenv('FLASK_ENV', 'production')
+env = os.getenv('PERSONALWEBSITE_ENV', 'production')
 
 # Production keeps runtime data outside the read-only release directory.
 app = create_app(instance_path=os.getenv('PERSONALWEBSITE_INSTANCE_PATH'))

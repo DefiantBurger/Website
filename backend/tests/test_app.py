@@ -66,13 +66,7 @@ def test_unhandled_exception_returns_json_500(app):
 
 
 # The frontend reaches the API on its own origin (Nginx, or Vite's proxy in development).
-@pytest.mark.parametrize('flask_env', ['production', 'development'])
-def test_no_cross_origin_access(monkeypatch, tmp_path, flask_env):
-	monkeypatch.setenv('FLASK_ENV', flask_env)
-	app = create_app(
-		test_config={'SECRET_KEY': 'test-key', 'TESTING': True}, instance_path=str(tmp_path)
-	)
-	client = app.test_client()
+def test_no_cross_origin_access(client):
 	res = client.get('/api/messageboard/messages/', headers={'Origin': 'https://example.com'})
 	assert res.status_code == 200
 	assert 'Access-Control-Allow-Origin' not in res.headers

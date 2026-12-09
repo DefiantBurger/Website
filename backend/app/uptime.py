@@ -11,6 +11,8 @@ import time
 import urllib.request
 from datetime import UTC, date, datetime, timedelta
 
+from flask import Flask, current_app
+
 STATUS_PAGE_JSON_URL = 'https://status.josephcicalese.com/index.json'
 WINDOW_DAYS = 30
 # Per socket operation; FETCH_DEADLINE_SECONDS bounds the whole download.
@@ -121,4 +123,9 @@ class UptimeCache:
 			self._expires_at = self._clock() + SUCCESS_TTL_SECONDS
 
 
-uptime_cache = UptimeCache()
+def init_app(app: Flask) -> None:
+	app.extensions['uptime'] = UptimeCache()
+
+
+def uptime_cache() -> UptimeCache:
+	return current_app.extensions['uptime']

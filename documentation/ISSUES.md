@@ -2,11 +2,6 @@
 
 Items are confirmed issues unless labelled **High** (priority), **Likely**, **Possible** (needs review), or **Minor**. **Cleanup** marks dead or redundant code whose removal shouldn't change behavior. Deliberate behavior that can look like a bug is listed in the [appendix](#appendix-non-issues).
 
-## Backend
-
-1. `FLASK_ENV`, which Flask removed in 2.3, is reused as the app's own dev/production switch (`main.py`, `create_app`, `scripts/dev.sh`, `flaskapp.service.tftpl`), so it reads as Flask config. Rename it (e.g. `PERSONALWEBSITE_ENV`, like `PERSONALWEBSITE_INSTANCE_PATH`). `main.py` treats an unset value as production, so the deploy and the [config apply](./RUNBOOK.md#apply-vm-config-changes) for the unit file can land in either order.
-2. **Minor:** The message board's store and rate limiter and the footer's `uptime_cache` are module-level singletons shared by every app instance, which is why `conftest.py` resets them around each test. File share keeps its store in `app.extensions`, the Flask convention; the others should too.
-
 ## Frontend
 
 1. **Cleanup:** `crypto.ts` hand-writes base64url conversion. `Uint8Array.prototype.toBase64({ alphabet: 'base64url', omitPadding: true })` and `Uint8Array.fromBase64` replace it, but only since September 2025 in every major browser, so switching drops File Share for browsers older than that.
@@ -16,9 +11,8 @@ Items are confirmed issues unless labelled **High** (priority), **Likely**, **Po
 
 1. The metadata-server block in `flaskapp-firewall.nft` matches only `flaskapp`, so every other non-root user can still get the VM service account's token and read both secrets. That includes the GitHub deployer, whose OS Login shell is otherwise kept away from root's secrets (`sudoers.tftpl`): a compromised deploy job could take the tunnel token and run its own `cloudflared` off the VM, which keeps working after its GitHub access is revoked. (It can already get `SECRET_KEY` by shipping code that runs as `flaskapp`.) Blocking every UID but root needs checking that nothing non-root needs the metadata server: OS Login's NSS module queries it when `/etc/oslogin_passwd.cache` misses, though `sudo` and `sshd` do their lookups as root.
 2. **Minor:** `pnpm audit` reports two advisories with no in-range fix: minimatch 10 (moderate, via ESLint, which hasn't moved to minimatch 11) and KaTeX (low, prototype pollution, fixed in 0.18.2, outside `^0.16`). Neither sees untrusted input: minimatch is dev tooling, and the vulnerable KaTeX runs only at build time on the project write-ups (the browser gets its CSS, plus Mermaid's own, already patched, 0.18 copy). The KaTeX bump needs checking that `rehype-katex` accepts 0.18 and the math renders the same.
-3. **Minor:** Nginx's per-IP rate limits use the full `CF-Connecting-IP`, so an IPv6 client can rotate through its /64 and get around `limit_req`. That also weakens the guessing limit in the appendix's access-key entry. Bucketing by /64 takes a `map` with a regex, which is fiddly with compressed (`::`) addresses.
-4. **Minor:** Nginx reads the visitor's IP from the raw `CF-Connecting-IP` header (`limit_req_zone`, `limit_conn_zone`, `X-Forwarded-For`) instead of through the realip module (`set_real_ip_from 127.0.0.1; real_ip_header CF-Connecting-IP;`). With realip, `$remote_addr` is the visitor, so limits can key on the fixed-size `$binary_remote_addr` (more visitors per zone), and Nginx's own logs show real IPs. It doesn't fix entry 3.
-5. **Cleanup:** The VPC and subnet keep tutorial names (`my-custom-mode-network`, `my-custom-subnet`). Renaming replaces both and the VM with them, so it's only worth doing alongside a planned [swap](./INFRASTRUCTURE.md#vm-swaps), after reading the plan.
+3. **Minor:** Nginx's per-IP limits key on the visitor's full address, so an IPv6 client can rotate through its /64 and get around `limit_req`. That also weakens the guessing limit in the appendix's access-key entry. Bucketing by /64 takes a `map` with a regex, which is fiddly with compressed (`::`) addresses.
+4. **Cleanup:** The VPC and subnet keep tutorial names (`my-custom-mode-network`, `my-custom-subnet`). Renaming replaces both and the VM with them, so it's only worth doing alongside a planned [swap](./INFRASTRUCTURE.md#vm-swaps), after reading the plan.
 
 ## Appendix: Non-Issues
 

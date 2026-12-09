@@ -1,13 +1,13 @@
-limit_req_zone $http_cf_connecting_ip zone=limit:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=limit:10m rate=10r/s;
 # Concurrent uploads, per visitor and in total. Each one in flight sits on disk up to four
 # times (Nginx's buffer, Waitress's, Werkzeug's spool, the encrypted copy), so without a
 # cap a couple dozen at once fill the boot disk.
-limit_conn_zone $http_cf_connecting_ip zone=uploads_per_ip:1m;
+limit_conn_zone $binary_remote_addr zone=uploads_per_ip:1m;
 limit_conn_zone $server_name zone=uploads_total:1m;
 # Concurrent downloads. Nginx buffers a response to disk when the visitor reads slower than
 # Waitress writes, so a slow download stays on disk after its transfer slot is freed.
 # The total is what bounds the disk, since a visitor can rotate through IPv6 addresses.
-limit_conn_zone $http_cf_connecting_ip zone=downloads_per_ip:1m;
+limit_conn_zone $binary_remote_addr zone=downloads_per_ip:1m;
 limit_conn_zone $server_name zone=downloads_total:1m;
 
 # Always revalidate HTML (the SPA shell and its per-route copies) so browsers never
@@ -24,6 +24,10 @@ server {
 	# changing it, also run `systemctl restart nginx` on the VM.
 	listen 127.0.0.1:80;
 	server_name ${domain};
+	# cloudflared is the only client, so take the visitor's IP from Cloudflare's header: it
+	# becomes $remote_addr for the limits below, the access log, and X-Forwarded-For.
+	set_real_ip_from 127.0.0.1;
+	real_ip_header CF-Connecting-IP;
 	# Server level: Debian 13's nginx.conf already sets it at http level, and a second one there fails nginx -t.
 	server_tokens off;
 	root ${app_path}/current/frontend/dist;
