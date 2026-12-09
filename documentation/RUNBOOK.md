@@ -92,6 +92,18 @@ The kernel comes only from the boot image pinned in `main.tf`, since an automati
 2. Set it in `vm_spec` in `main.tf`, then `./tf.sh apply`, which [swaps](#swap-the-vm) the VM. A kernel that crashes on boot never marks the new VM ready, so the old one keeps serving.
 3. Watch the new VM's serial log (`serial_port_1_output` in Logs Explorer) for at least 30 minutes, since an oops after the swap has no old VM to fall back on. If the kernel oopses, the VM reboots in a loop; pin the previous image and apply again.
 
+## Restore Terraform State
+
+When an apply or refactor leaves state wrong, copy an older generation of the state object back over the live one. Older generations still hold the tunnel secret, so copy within the bucket, never to disk.
+
+```bash
+gcloud storage ls -a gs://josephcicalese-com-tfstate/prod/default.tfstate   # every generation; larger numbers are newer
+gcloud storage cp 'gs://josephcicalese-com-tfstate/prod/default.tfstate#<generation>' gs://josephcicalese-com-tfstate/prod/default.tfstate
+./tf.sh plan
+```
+
+Anything created after that generation drops out of state, so `plan` tries to create it again and the apply fails with "already exists". Delete those resources by hand, or bring them back into state with `import` blocks.
+
 ## Recurring Maintenance
 
 | Task | When | How |
@@ -103,10 +115,11 @@ The kernel comes only from the boot image pinned in `main.tf`, since an automati
 
 ## First-Time Setup
 
-1. `./tf.sh apply`. With the bucket empty, the VM marks itself ready with no release, so the apply can finish.
-2. In GitHub → Settings → Environments, create `production` (no required reviewers).
-3. In GitHub → Settings → Variables → Actions, set `GCP_WIF_PROVIDER` and `GCP_DEPLOYER_SA` from the Terraform outputs.
-4. Run *Deploy* on `main`. The release bucket is empty until then, so this first deploy is manual.
+1. Bootstrap the [state bucket](./INFRASTRUCTURE.md#resources), which has to exist before the backend can use it. Comment out the `backend` block in `versions.tf`, run `./tf.sh init` and `./tf.sh apply -target=google_storage_bucket.tfstate`, restore the block, then run `./tf.sh init -migrate-state`. Bucket names are global, so in a new project while the old bucket still exists, rename it in both `state.tf` and `versions.tf` first.
+2. `./tf.sh apply`. With the release bucket empty, the VM marks itself ready with no release, so the apply can finish.
+3. In GitHub → Settings → Environments, create `production` (no required reviewers).
+4. In GitHub → Settings → Variables → Actions, set `GCP_WIF_PROVIDER` and `GCP_DEPLOYER_SA` from the Terraform outputs.
+5. Run *Deploy* on `main`. The release bucket is empty until then, so this first deploy is manual.
 
 ## Incidents
 
@@ -139,3 +152,7 @@ The key is wrong, the files expired (10 minutes), the app restarted (a deploy, r
 ### Footer shows no uptime
 
 `/api/site-info/` returned `"uptime": null`: the VM couldn't reach `https://status.josephcicalese.com/index.json`, or Better Stack changed its (undocumented) shape. `sudo journalctl -u flaskapp | grep -i uptime` shows the error; the backend retries every 2 minutes. If the shape changed, update `compute_uptime` in `backend/app/uptime.py`.
+
+### Terraform waits on a state lock
+
+`Error acquiring the state lock` means another run holds `prod/default.tflock`, or a run crashed without releasing it. Make sure no other `tf.sh` run (including `just test-infra`) is still going, then run `./tf.sh force-unlock <ID>` with the lock ID from the error.

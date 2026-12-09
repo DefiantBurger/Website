@@ -157,6 +157,7 @@ The backend is intentionally lightweight. Most transformation and presentation l
 - systemd services for the backend and `cloudflared`
 - Google Secret Manager for runtime secrets
 - A private Cloud Storage bucket holding the last release that passed its smoke test
+- Terraform state in a private, versioned Cloud Storage bucket with locking
 
 #### Network Model
 
@@ -214,7 +215,6 @@ Better Stack monitors uptime externally. The site footer links its public status
 #### Operational Risks
 
 - Single failure domain
-- Terraform state still lives locally rather than in a remote, encrypted backend
 - Less elasticity than managed multi-service environments
 
 ## Utilities

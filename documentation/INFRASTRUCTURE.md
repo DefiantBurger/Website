@@ -17,6 +17,7 @@ Always run Terraform through `./tf.sh` from `infrastructure/`; it fetches the Cl
 | DNS | DNSSEC; CAA allowing only `pki.goog`, `letsencrypt.org`, `ssl.com`; `status` CNAME to Better Stack (must stay **DNS only**); Google site-verification TXT; `_dmarc` TXT (`p=reject`, reports to Cloudflare DMARC Management) |
 | Secret Manager | `cloudflare-tunnel-token`; VM accessor IAM on it and on `flask-secret` |
 | Release bucket (`releases.tf`) | `${project_id}-releases` in `us-central1` (single region, so it stays in the free tier), private, no versioning. Holds only `latest.tar.gz`, the last release that passed its smoke test. VM service account can read; `github-deployer` can write. |
+| State bucket (`state.tf`) | `josephcicalese-com-tfstate` in `us-central1`, private, versioned (keeps the last 10 noncurrent versions), `prevent_destroy`. The `gcs` backend in `versions.tf` keeps state at `prod/default.tfstate` and locks it with `prod/default.tflock`. |
 | GitHub deploys (`github_deploy.tf`) | Workload Identity pool + provider (accepts only `${github_repository}`, `refs/heads/main`, environment `production`); service account `github-deployer` with IAP tunnel access, non-admin OS Login on the VM, `serviceAccountUser` on `flask-vm-runtime`, and project `compute.viewer` |
 
 Outputs `github_wif_provider` and `github_deployer_email` are the values for the GitHub repository variables `GCP_WIF_PROVIDER` and `GCP_DEPLOYER_SA`.
@@ -35,6 +36,7 @@ Not in Terraform: Cloudflare Email Routing (inbound forwarding only), which owns
 
 - The VM reads secrets on every boot and restarts a service only if its secret changed. To rotate, update the secret in Secret Manager and reboot the VM.
 - `flask-secret` is also the file-share label pepper. Rotating it takes a restart, which clears the file share anyway.
+- Terraform state holds the tunnel secret and token, so read access to the [state bucket](#resources) is read access to them. Only project-level roles grant it.
 - GitHub Actions holds no deploy credentials: it authenticates through Workload Identity Federation, and its two repository variables are identifiers. (`CODECOV_TOKEN` is the only Actions secret.)
 - **`tf.sh` token lookup:** secret `GSM_CLOUDFLARE_TOKEN_SECRET` (default `cloudflare-api-token`), version `GSM_CLOUDFLARE_TOKEN_VERSION` (default `latest`), project `GSM_CLOUDFLARE_TOKEN_PROJECT`, then `TF_VAR_project_id`, then the `gcloud` default. Needs an authenticated `gcloud` with `secretmanager.secretAccessor` on the secret.
 - The Cloudflare API token needs Zone → DNS → Edit, Account → Cloudflare Tunnel → Edit, Zone → Managed headers → Edit, and Account → Account Rulesets → Read. A 403 on one resource during `apply` usually means one is missing.
