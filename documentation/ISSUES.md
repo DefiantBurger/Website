@@ -9,14 +9,8 @@ Items are confirmed issues unless labelled **High** (priority), **Likely**, **Po
 
 ## Frontend
 
-1. **Cleanup:** `eslint.config.js` builds its config with `ts.config()`, which typescript-eslint deprecates in favor of ESLint's own `defineConfig()` (from `eslint/config`).
-2. **Cleanup:** `remark-math` and `rehype-katex` run only at build time but are listed in `dependencies`, while the rest of the Markdown pipeline is in `devDependencies`. `katex` belongs in `dependencies`, since the browser loads its CSS.
-3. **Cleanup:** `crypto.ts` hand-writes base64url conversion. `Uint8Array.prototype.toBase64({ alphabet: 'base64url', omitPadding: true })` and `Uint8Array.fromBase64` replace it, but only since September 2025 in every major browser, so switching drops File Share for browsers older than that.
-4. **Cleanup:** `app.css` defines the dark theme on `:root` and light as the override, although light is the default. The `--color-*-opacity-NN` names give the dark theme's opacity, which light doesn't use; `color-mix(in srgb, var(--color-text-primary) 10%, transparent)` would derive them from the base colors instead. The variables `demos/colormap.ts` reads must stay hex or `rgb()`.
-
-## CI
-
-1. `test.yaml` runs Ruff, `ruff format --check`, ESLint, and Prettier with `|| echo '::warning::...'`, so lint and format failures never fail the run and can sit on `main` unnoticed. Drop the fallbacks so they fail the job. A failed step skips the rest of the job, so give the later steps `if: ${{ !cancelled() }}` to still see test results after a lint failure.
+1. **Cleanup:** `crypto.ts` hand-writes base64url conversion. `Uint8Array.prototype.toBase64({ alphabet: 'base64url', omitPadding: true })` and `Uint8Array.fromBase64` replace it, but only since September 2025 in every major browser, so switching drops File Share for browsers older than that.
+2. **Cleanup:** `app.css` defines the dark theme on `:root` and light as the override, although light is the default. The `--color-*-opacity-NN` names give the dark theme's opacity, which light doesn't use; `color-mix(in srgb, var(--color-text-primary) 10%, transparent)` would derive them from the base colors instead. The variables `demos/colormap.ts` reads must stay hex or `rgb()`.
 
 ## Infrastructure
 
