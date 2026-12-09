@@ -10,6 +10,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 IMAGE_MAX_AGE_DAYS=60
 
+# shellcheck source=/dev/null
 [ -s "$HOME/.nvm/nvm.sh" ] && \. "$HOME/.nvm/nvm.sh"
 
 # Prints a "## title" section around a table, only when the table has rows.

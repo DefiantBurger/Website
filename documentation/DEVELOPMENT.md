@@ -62,7 +62,7 @@ It needs Docker, shellcheck, Terraform, uv, and `tf.sh`'s gcloud login (renderin
 
 ### CI
 
-The workflows set up uv, pnpm, and Node through `.github/actions/setup`. ***Test*** (`test.yaml`) runs on PRs and on pushes to `main` that change more than docs: backend `ruff check`, `ruff format --check`, and `pytest --cov=app` (coverage to Codecov); frontend `lint`, `format:check`, `check`, `test`, and `build`. Lint and format problems only warn. It skips the browser checks, the VM script tests, and `check-docs.sh`. *Deploy* is described under [Infrastructure](./INFRASTRUCTURE.md#deploy-workflow).
+The workflows set up uv, pnpm, and Node through `.github/actions/setup`. ***Test*** (`test.yaml`) runs on PRs and on pushes to `main` that change more than docs: backend `ruff check`, `ruff format --check`, and `pytest --cov=app` (coverage to Codecov); frontend `lint`, `format:check`, `check`, `test`, and `build`. Lint and format problems only warn. It skips the browser checks and `check-docs.sh`. ***Infra*** (`infra.yaml`) runs on PRs and pushes to `main` that change `infrastructure/` or `scripts/`, with no credentials: `terraform fmt -check` and shellcheck (warn), `terraform validate` (on `init -backend=false`), and the swap-ordering and `wait-for-vm.sh` [VM script tests](#vm-script-tests). The rest of those tests need Docker and Terraform state, so they stay local. Keep its `terraform_version` at the version you apply with. *Deploy* is described under [Infrastructure](./INFRASTRUCTURE.md#deploy-workflow).
 
 ## Updating Dependencies
 

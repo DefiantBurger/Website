@@ -6,6 +6,7 @@ resource "google_storage_bucket" "tfstate" {
   name          = "josephcicalese-com-tfstate"
   location      = upper(var.project_region) # free-tier region, like releases
   storage_class = "STANDARD"
+  labels        = { purpose = "terraform-state" }
 
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"

@@ -15,6 +15,7 @@ case "${1:-}" in
 esac
 
 # Load nvm so pnpm can use the correct Node version
+# shellcheck source=/dev/null
 [ -s "$HOME/.nvm/nvm.sh" ] && \. "$HOME/.nvm/nvm.sh"
 
 FAILED=0

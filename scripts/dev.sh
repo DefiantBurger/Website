@@ -9,6 +9,7 @@ FRONTEND_DIR="$ROOT_DIR/frontend"
 FRONTEND_CMD=(pnpm run dev)
 
 # Load nvm so pnpm can use the correct Node version
+# shellcheck source=/dev/null
 [ -s "$HOME/.nvm/nvm.sh" ] && \. "$HOME/.nvm/nvm.sh"
 
 export FLASK_ENV="${FLASK_ENV:-development}"

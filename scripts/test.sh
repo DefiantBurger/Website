@@ -19,6 +19,7 @@ for arg in "$@"; do
 done
 
 # Load nvm so pnpm can use the correct Node version
+# shellcheck source=/dev/null
 [ -s "$HOME/.nvm/nvm.sh" ] && \. "$HOME/.nvm/nvm.sh"
 
 PASSED=()
