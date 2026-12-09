@@ -165,8 +165,21 @@ apply_changes() {
 		systemctl try-reload-or-restart nginx
 	fi
 	if [[ "$reload_firewall" == true ]]; then
-		systemctl try-reload-or-restart flaskapp-firewall
+		systemctl try-reload-or-restart metadata-firewall
 	fi
+}
+
+# The metadata firewall was named flaskapp-firewall until 2026-12, when it grew from
+# blocking flaskapp to blocking every non-root user. Delete this once every VM has swapped.
+remove_old_firewall() {
+	[[ -f /etc/systemd/system/flaskapp-firewall.service ]] || return 0
+	rm -f /etc/systemd/system/flaskapp-firewall.service /etc/nftables.d/flaskapp-firewall.nft
+	# The reload moves flaskapp's Requires to the new unit first, so the stop doesn't stop
+	# flaskapp. A unit whose file is gone skips its ExecStop, so drop the table here.
+	systemctl daemon-reload
+	systemctl stop flaskapp-firewall
+	nft destroy table inet flaskapp_firewall
+	echo "Removed the old flaskapp-firewall"
 }
 
 # Install the last release Deploy published (deploy.yaml), so a new VM in a swap
@@ -236,11 +249,14 @@ check_nginx
 echo "Fetching runtime secrets from Secret Manager..."
 refresh_secrets
 apply_changes
-systemctl enable flaskapp nginx cloudflared cloudflared-restart.path
+systemctl enable metadata-firewall flaskapp nginx cloudflared cloudflared-restart.path
+# Blocking, and before remove_old_firewall, so no moment goes without a firewall.
+systemctl start metadata-firewall
 # --no-block: a unit that fails to start (say, cloudflared during a Cloudflare outage)
 # shows in systemctl status instead of stopping the script before the release bootstrap.
 # flaskapp and cloudflared are skipped until a release exists (ConditionPathExists).
 systemctl start --no-block flaskapp nginx cloudflared cloudflared-restart.path
+remove_old_firewall
 touch "$PROVISIONED_MARKER"
 
 # Any boot without a release, so a failed bootstrap retries on the next reboot.

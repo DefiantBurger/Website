@@ -104,6 +104,14 @@ resource "cloudflare_managed_transforms" "website" {
   managed_response_headers = []
 }
 
+# Adds Cf-Pseudo-IPv4 to IPv6 requests, which Nginx keys its per-visitor limits on. Not
+# overwrite_header: that replaces CF-Connecting-IP, which About You shows and geolocates.
+resource "cloudflare_zone_setting" "pseudo_ipv4" {
+  zone_id    = var.cloudflare_zone_id
+  setting_id = "pseudo_ipv4"
+  value      = "add_header"
+}
+
 # Cloudflare is the registrar, so it publishes the DS record itself.
 resource "cloudflare_zone_dnssec" "website" {
   zone_id = var.cloudflare_zone_id

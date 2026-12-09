@@ -1,0 +1,18 @@
+[Unit]
+Description=Block non-root users from the metadata server
+# Up before networking, like Debian's nftables.service, so no login or service gets a window.
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+# flaskapp.service also Requires this, so stopping or restarting it stops or restarts flaskapp.
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/metadata-firewall.nft
+ExecReload=/usr/sbin/nft -f /etc/nftables.d/metadata-firewall.nft
+ExecStop=/usr/sbin/nft destroy table inet metadata_firewall
+
+[Install]
+WantedBy=multi-user.target

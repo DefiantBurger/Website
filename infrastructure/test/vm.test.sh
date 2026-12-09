@@ -59,13 +59,13 @@ ready_attr() { x "grep '^personalwebsite/ready ' /var/log/guest-attributes 2>/de
 started_at() { x "systemctl show -p ActiveEnterTimestampMonotonic --value $1"; }
 http_code() { x "curl -s -o /dev/null -w %{http_code} http://127.0.0.1$1"; }
 # slow_upload <visitor ip>: an upload throttled so it stays in flight (needs /tmp/body).
-slow_upload() { docker exec -d "$C" curl -s -o /dev/null -H "CF-Connecting-IP: $1" --limit-rate 20k --data-binary @/tmp/body http://127.0.0.1/api/fileshare/upload/; }
+slow_upload() { docker exec -d "$C" curl -s -o /dev/null -H "CF-Connecting-IP: $1" ${2:+-H "Cf-Pseudo-IPv4: $2"} --limit-rate 20k --data-binary @/tmp/body http://127.0.0.1/api/fileshare/upload/; }
 # slow_download <visitor ip>: a download read slowly enough that it stays in flight.
 slow_download() { docker exec -d "$C" curl -s -o /dev/null -H "CF-Connecting-IP: $1" --limit-rate 20k --data-binary x http://127.0.0.1/api/fileshare/access/; }
 # download_code <visitor ip>: a download's status, read at full speed.
 download_code() { x "curl -s -o /dev/null -w %{http_code} -H 'CF-Connecting-IP: $1' --data-binary x http://127.0.0.1/api/fileshare/access/"; }
 # upload_code <visitor ip>: a tiny upload's status; the stub app answers 501 to anything Nginx lets through.
-upload_code() { x "curl -s -o /dev/null -w %{http_code} -H 'CF-Connecting-IP: $1' --data-binary x http://127.0.0.1/api/fileshare/upload/"; }
+upload_code() { x "curl -s -o /dev/null -w %{http_code} -H 'CF-Connecting-IP: $1' ${2:+-H 'Cf-Pseudo-IPv4: $2'} --data-binary x http://127.0.0.1/api/fileshare/upload/"; }
 # publish <good|broken>: put that release in the stub bucket.
 publish() { docker cp -q "$OUT/$1" "$C:/etc/test/release"; }
 # install_release <name>: a healthy release on disk, as if deployed earlier.
@@ -138,7 +138,7 @@ group_main() {
 	x 'logger -p daemon.info -t mwlid_extension "MWLID credential refresh is not enabled, skipping run"; logger -p daemon.info -t mwlid_extension "Starting extension"'
 	check "MWLID's idle notice kept off the console, its other logs not" '(for _ in {1..20}; do x "grep -q \"Starting extension\" /var/log/test-console.log" && exit 0; sleep 0.1; done; exit 1) && ! x "grep -q \"credential refresh\" /var/log/test-console.log"'
 	check "nftables installed" 'logged "Installing nftables" && x "command -v nft" >/dev/null'
-	check "metadata firewall loaded even before a release" 'x "systemctl is-active -q flaskapp-firewall && nft list table inet flaskapp_firewall" >/dev/null'
+	check "metadata firewall loaded even before a release" 'x "systemctl is-active -q metadata-firewall && nft list table inet metadata_firewall" >/dev/null'
 	check "no published release logged" 'logged "No release published"'
 	check "Nginx started during install, as on GCE" '(( $(x "journalctl -u nginx -o cat | grep -c \"^Started nginx.service\"") >= 2 )) && ! logged "policy-rc.d"'
 	check "sysctl applied" 'logged "sysctl stub: -p /etc/sysctl.d/99-personalwebsite.conf"'
@@ -155,7 +155,7 @@ group_main() {
 	check "files match the rendered contents" 'for f in $(cd "$R/files" && find . -type f); do docker exec "$C" cat "${f#.}" | cmp -s - "$R/files/$f" || exit 1; done'
 	check "secrets written" '[[ "$(x "cat /etc/personalwebsite/secrets.env /etc/cloudflared/tunnel.env")" == "SECRET_KEY=fake-flask-secret-v1
 TUNNEL_TOKEN=fake-cloudflare-tunnel-token-v1" ]]'
-	check "units enabled" '[[ "$(x "systemctl is-enabled flaskapp nginx cloudflared cloudflared-restart.path" | sort -u)" == enabled ]]'
+	check "units enabled" '[[ "$(x "systemctl is-enabled metadata-firewall flaskapp nginx cloudflared cloudflared-restart.path" | sort -u)" == enabled ]]'
 	check "nginx and the restart watcher active" 'x "systemctl is-active -q nginx cloudflared-restart.path"'
 	check "flaskapp skipped until a release exists" '[[ "$(x "systemctl show -p ConditionResult --value flaskapp")" == no ]]'
 	check "tunnel stays down until a release exists" '[[ "$(x "systemctl show -p ConditionResult --value cloudflared")" == no ]] && ! x "systemctl is-active -q cloudflared"'
@@ -178,7 +178,7 @@ TUNNEL_TOKEN=fake-cloudflare-tunnel-token-v1" ]]'
 	check "nginx untouched" '[[ "$(x "systemctl show -p MainPID --value nginx")" == "$nginx_pid" ]]'
 	check "watcher not restarted" '[[ "$(invocation cloudflared-restart.path)" == "$path_inv" ]]'
 	check "guest agent and its plugin untouched" '[[ "$(invocation google-guest-agent-manager)" == "$agent_inv" && "$(x "pgrep -x mwlid_extension")" == "$mwlid_pid" ]]'
-	check "no unit looks changed on disk" '[[ "$(x "systemctl show -p NeedDaemonReload --value flaskapp flaskapp-firewall cloudflared cloudflared-restart.path cloudflared-restart.service" | grep . | sort -u)" == no ]]'
+	check "no unit looks changed on disk" '[[ "$(x "systemctl show -p NeedDaemonReload --value flaskapp metadata-firewall cloudflared cloudflared-restart.path cloudflared-restart.service" | grep . | sort -u)" == no ]]'
 
 	echo "C. Drifted ownership and mode are corrected without counting as changes"
 	x 'chmod 600 /etc/systemd/system/flaskapp.service && chown nobody /etc/nginx/api_proxy_params.conf'
@@ -212,6 +212,17 @@ TUNNEL_TOKEN=fake-cloudflare-tunnel-token-v1" ]]'
 	check "flaskapp restarted" '[[ "$(invocation flaskapp)" != "$flask_inv" ]]'
 	check "new secret, same mode" '[[ "$(x "stat -c \"%a %U:%G\" /etc/personalwebsite/secrets.env; cat /etc/personalwebsite/secrets.env")" == "640 root:flaskapp
 SECRET_KEY=fake-flask-secret-v2" ]]'
+
+	echo "T. A VM from before the rename swaps flaskapp-firewall for metadata-firewall"
+	# Delete with remove_old_firewall in startup.sh.tftpl.
+	x 'printf "[Unit]\nBefore=flaskapp.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/sbin/nft add table inet flaskapp_firewall\nExecStop=/usr/sbin/nft destroy table inet flaskapp_firewall\n" > /etc/systemd/system/flaskapp-firewall.service && touch /etc/nftables.d/flaskapp-firewall.nft'
+	x 'sed -i s/metadata-firewall/flaskapp-firewall/ /etc/systemd/system/flaskapp.service && systemctl disable -q metadata-firewall && systemctl daemon-reload && systemctl stop metadata-firewall && systemctl start flaskapp'
+	check "set up as an old VM" 'x "systemctl is-active -q flaskapp-firewall && systemctl is-active -q flaskapp && ! systemctl is-active -q metadata-firewall"'
+	run "$OUT/unit.sh"
+	check "exit 0 (got $RC)" '[[ $RC == 0 ]]'
+	check "old unit, rules, and table removed" 'logged "Removed the old flaskapp-firewall" && x "! test -e /etc/systemd/system/flaskapp-firewall.service && ! test -e /etc/nftables.d/flaskapp-firewall.nft && ! nft list table inet flaskapp_firewall" 2>/dev/null && ! x "systemctl is-active -q flaskapp-firewall"'
+	check "new firewall enabled and loaded" 'x "systemctl is-enabled -q metadata-firewall && systemctl is-active -q metadata-firewall && nft list table inet metadata_firewall" >/dev/null'
+	check "flaskapp still running" 'x "systemctl is-active -q flaskapp"'
 
 	echo "F. Bad Nginx config is rolled back"
 	nginx_pid="$(x 'systemctl show -p MainPID --value nginx')"
@@ -264,7 +275,7 @@ TUNNEL_TOKEN=fake-cloudflare-tunnel-token-v2" ]]'
 Updated /etc/systemd/system/flaskapp.service" ]]'
 	check "our Nginx config is live again" '[[ "$(http_code /api/health/)" == 200 ]]'
 	check "marked ready with the active release" '[[ "$(ready_attr)" == "$SHA" ]]'
-	check "log file kept every run" '[[ "$(x "grep -c \"Startup Script Begin\" /var/log/startup-script.log")" == 9 ]]'
+	check "log file kept every run" '[[ "$(x "grep -c \"Startup Script Begin\" /var/log/startup-script.log")" == 10 ]]'
 }
 
 group_swap() {
@@ -279,7 +290,7 @@ group_swap() {
 	check "joins the tunnel only after the app is up" '(( $(started_at cloudflared) > $(started_at flaskapp) && $(started_at flaskapp) > 0 ))'
 	check "marks itself ready with the release" '[[ "$(ready_attr)" == "$GOOD" ]]'
 
-	echo "N. flaskapp can't reach the metadata server over HTTP"
+	echo "N. Only root can reach the metadata server over HTTP"
 	# A stand-in on the real address, on port 80 and on 53 (DNS, which must stay open).
 	x 'ip addr add 169.254.169.254/32 dev lo'
 	docker exec -d "$C" python3 -m http.server --bind 169.254.169.254 80
@@ -288,11 +299,13 @@ group_swap() {
 	x "for _ in \$(seq 1 20); do $metadata/ | grep -q 200 && $metadata:53/ | grep -q 200 && exit; sleep 0.5; done"
 	check "root still reaches it" '[[ "$(x "$metadata/")" == 200 ]]'
 	check "flaskapp is refused" '[[ "$(x "runuser -u flaskapp -- $metadata/")" == 000 ]]'
+	check "other users are refused" '[[ "$(x "runuser -u nobody -- $metadata/")" == 000 ]]'
+	check "DynamicUser services (cloudflared) are refused" '[[ "$(x "systemd-run -q --wait --pipe -p DynamicUser=yes $metadata/")" == 000 ]]'
 	check "flaskapp still reaches port 53" '[[ "$(x "runuser -u flaskapp -- $metadata:53/")" == 200 ]]'
-	x 'systemctl stop flaskapp-firewall'
+	x 'systemctl stop metadata-firewall'
 	check "stopping the firewall stops flaskapp" '! x "systemctl is-active -q flaskapp"'
 	x 'systemctl start flaskapp'
-	check "starting flaskapp brings the firewall back" 'x "systemctl is-active -q flaskapp-firewall" && [[ "$(x "runuser -u flaskapp -- $metadata/")" == 000 ]]'
+	check "starting flaskapp brings the firewall back" 'x "systemctl is-active -q metadata-firewall" && [[ "$(x "runuser -u flaskapp -- $metadata/")" == 000 ]]'
 
 	echo "P. Concurrent uploads are capped per visitor and in total"
 	x 'head -c 1000000 /dev/zero > /tmp/body'
@@ -307,6 +320,18 @@ group_swap() {
 	x 'pkill -x curl'
 	sleep 1
 	check "the slots free up once they end" '[[ "$(upload_code 198.51.100.1)" == 501 ]]'
+
+	echo "S. IPv6 visitors share their /64's limits, by Cf-Pseudo-IPv4"
+	slow_upload 2001:db8::1 240.1.2.3
+	slow_upload 2001:db8::2 240.1.2.3
+	sleep 2
+	check "a third upload from the same /64 gets 429" '[[ "$(upload_code 2001:db8::3 240.1.2.3)" == 429 ]]'
+	check "another /64's goes through" '[[ "$(upload_code 2001:db8:0:1::1 240.4.5.6)" == 501 ]]'
+	check "an IPv4 visitor can't claim that /64's key" '[[ "$(upload_code 198.51.100.1 240.1.2.3)" == 501 ]]'
+	check "without the header, IPv6 falls back to the full address" '[[ "$(upload_code 2001:db8::3)" == 501 ]]'
+	check "a non-Class-E header is ignored" '[[ "$(upload_code 2001:db8::3 10.1.2.3)" == 501 ]]'
+	x 'pkill -x curl'
+	sleep 1
 
 	echo "R. Concurrent downloads are capped per visitor and in total"
 	slow_download 198.51.100.1

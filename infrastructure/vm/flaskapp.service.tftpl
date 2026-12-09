@@ -1,8 +1,8 @@
 [Unit]
 Description=Flask Application
-After=network.target flaskapp-firewall.service
+After=network.target metadata-firewall.service
 # Never run without the metadata-server block.
-Requires=flaskapp-firewall.service
+Requires=metadata-firewall.service
 # Nothing to run until GitHub Actions deploys the first release.
 ConditionPathExists=${app_path}/current/backend/main.py
 

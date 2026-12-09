@@ -140,7 +140,6 @@ resource "cloudflare_zone_setting" "hsts" {
 ```
 
 - Check the dashboard values first (SSL/TLS → Edge Certificates, Speed → Optimization) and write the same ones, so the first `apply` changes nothing unintended; `plan` can't show that diff because the resource is new. Bot Fight Mode is a separate resource, `cloudflare_bot_management` with `fight_mode = true`, and is optional.
-- The API token needs an extra permission, Zone → Zone Settings → Edit.
 - Keep the Nginx `CF-Visitor` redirect and HSTS header: they're redundant once the edge settings are on, but they still work if the zone settings are ever lost.
 
 ### Edge cache for JSON assets

@@ -1,0 +1,15 @@
+# Loaded by metadata-firewall.service. Keeps every user but root from getting the VM
+# service account's token from the metadata server, which can read every secret in Secret
+# Manager. Nothing non-root needs it (see INFRASTRUCTURE.md). Only port 80: the metadata
+# server is also the VM's DNS resolver. The fd20:ce::254 rule covers the metadata server's
+# address on IPv6-enabled VMs.
+
+# One transaction, so a reload never leaves anyone unblocked.
+destroy table inet metadata_firewall
+table inet metadata_firewall {
+	chain output {
+		type filter hook output priority filter; policy accept;
+		meta skuid != 0 ip daddr 169.254.169.254 tcp dport 80 reject with tcp reset
+		meta skuid != 0 ip6 daddr fd20:ce::254 tcp dport 80 reject with tcp reset
+	}
+}

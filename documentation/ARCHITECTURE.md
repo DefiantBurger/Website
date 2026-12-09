@@ -47,13 +47,13 @@ flowchart LR
 ## Security and Trust Boundaries
 
 1. **No open web ports.** All traffic arrives through the Cloudflare Tunnel; Nginx and Flask listen only on loopback. Cloudflare-set headers (`CF-Connecting-IP`, visitor location headers) are therefore trustworthy.
-2. **HTTPS** is enforced by Cloudflare plus an Nginx redirect and HSTS. Nginx also sets security headers and rate-limits `/api/` per visitor IP ([details](./INFRASTRUCTURE.md#runtime-on-the-vm)).
+2. **HTTPS** is enforced by Cloudflare plus an Nginx redirect and HSTS. Nginx also sets security headers and rate-limits `/api/` per visitor IPv4 address or IPv6 /64 ([details](./INFRASTRUCTURE.md#runtime-on-the-vm)).
 3. **Same-origin only.** The frontend calls `/api/` on its own origin, which Nginx forwards to Flask (Vite's proxy does it locally), so Flask allows no cross-origin requests.
 4. **Untrusted content.** Project Markdown is sanitized at build time; message-board text has control and invisible characters stripped and is rendered as plain text; file-share downloads are always `application/octet-stream`.
 5. **Secrets** are fetched from Secret Manager by the VM at boot, never templated into Terraform output ([Secrets](./INFRASTRUCTURE.md#secrets)).
 6. **Deploys.** Only GitHub Actions jobs on `main` in the `production` environment can get credentials, through Workload Identity Federation (no stored keys). The deployer reaches the VM only over IAP SSH as a non-admin OS Login user whose one root action is a deploy script that accepts only app code and hash-pinned wheels ([details](./INFRASTRUCTURE.md#releases)). Only the deployer can write the release bucket that new VMs install from.
 7. **Outbound calls.** The only one the backend makes is to the public Better Stack status page (`/api/site-info/`), with no credentials. Its result is cached, so visitors can't make the VM call out per request.
-8. **Least privilege on the VM.** Releases are root-owned and read-only to `flaskapp`, which runs sandboxed, can write only `/var/lib/personalwebsite`, and is firewalled from the metadata server and so from the VM's credentials ([details](./INFRASTRUCTURE.md#runtime-on-the-vm)).
+8. **Least privilege on the VM.** Releases are root-owned and read-only to `flaskapp`, which runs sandboxed, can write only `/var/lib/personalwebsite`, and, like every non-root user, is firewalled from the metadata server and so from the VM's credentials ([details](./INFRASTRUCTURE.md#runtime-on-the-vm)).
 
 ## Tradeoffs
 

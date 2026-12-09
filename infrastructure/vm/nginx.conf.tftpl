@@ -1,13 +1,21 @@
-limit_req_zone $binary_remote_addr zone=limit:10m rate=10r/s;
+# Who the per-visitor limits count as one visitor: an IPv4 address, or an IPv6 /64, which
+# one subscriber typically controls in full. For IPv6 that's Cloudflare's Cf-Pseudo-IPv4
+# (cloudflare_zone_setting.pseudo_ipv4), a Class E address hashed from the top 64 bits.
+# Only trusted on IPv6 requests, since nothing stops an IPv4 visitor from sending one.
+map "$remote_addr|$http_cf_pseudo_ipv4" $visitor {
+	"~^[0-9a-f:]+\|(?<pseudo>2(?:4[0-9]|5[0-5])\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})$" $pseudo;
+	default $binary_remote_addr;
+}
+
+limit_req_zone $visitor zone=limit:10m rate=10r/s;
 # Concurrent uploads, per visitor and in total. Each one in flight sits on disk up to four
 # times (Nginx's buffer, Waitress's, Werkzeug's spool, the encrypted copy), so without a
 # cap a couple dozen at once fill the boot disk.
-limit_conn_zone $binary_remote_addr zone=uploads_per_ip:1m;
+limit_conn_zone $visitor zone=uploads_per_ip:1m;
 limit_conn_zone $server_name zone=uploads_total:1m;
 # Concurrent downloads. Nginx buffers a response to disk when the visitor reads slower than
 # Waitress writes, so a slow download stays on disk after its transfer slot is freed.
-# The total is what bounds the disk, since a visitor can rotate through IPv6 addresses.
-limit_conn_zone $binary_remote_addr zone=downloads_per_ip:1m;
+limit_conn_zone $visitor zone=downloads_per_ip:1m;
 limit_conn_zone $server_name zone=downloads_total:1m;
 
 # Always revalidate HTML (the SPA shell and its per-route copies) so browsers never
