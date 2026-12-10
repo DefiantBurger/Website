@@ -79,7 +79,7 @@ A swap takes about 6–8 minutes, and the overlap is its only cost beyond the fr
 
 ## Runtime on the VM
 
-- **`cloudflared`** (systemd, `DynamicUser`, `--no-autoupdate`; updated by `unattended-upgrades` instead, and `cloudflared-restart.path` restarts it when the binary changes) holds the tunnel and forwards to Nginx.
+- **`cloudflared`** (systemd, `DynamicUser`, `--no-autoupdate`; updated by `unattended-upgrades` instead, and `cloudflared-restart.path` restarts it when the binary changes) holds the tunnel and forwards to Nginx. `--post-quantum` makes it require X25519MLKEM768 key agreement with Cloudflare: without it, cloudflared silently falls back to classical, and if the handshake ever fails the tunnel stays down instead.
 - **Nginx** listens only on `127.0.0.1:80` (Cloudflare terminates TLS; no origin certificate). It serves `current/frontend/dist` and proxies `/api/` to `127.0.0.1:5000` (`backend_port`).
   - Page paths with a trailing slash get a `301` to the path without it. (API paths are the reverse: Flask `308`s requests missing the slash.)
   - No SPA fallback: the build writes `<route>/index.html` for every route, so other paths return a real `404` whose body is the SPA shell, and the app renders its not-found page.

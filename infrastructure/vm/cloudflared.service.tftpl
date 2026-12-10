@@ -12,7 +12,8 @@ DynamicUser=yes
 # keeping the token out of the process command line.
 EnvironmentFile=/etc/cloudflared/tunnel.env
 # A fixed metrics port, so the startup script can poll /ready (200 once connected).
-ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --metrics 127.0.0.1:20241 run
+# --post-quantum: fail rather than silently fall back to classical key agreement (X25519 may be weakened).
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --metrics 127.0.0.1:20241 run --post-quantum
 Restart=always
 RestartSec=5
 StandardOutput=journal

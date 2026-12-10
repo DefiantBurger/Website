@@ -47,7 +47,7 @@ flowchart LR
 ## Security and Trust Boundaries
 
 1. **No open web ports.** All traffic arrives through the Cloudflare Tunnel; Nginx and Flask listen only on loopback. Cloudflare-set headers (`CF-Connecting-IP`, visitor location headers) are therefore trustworthy.
-2. **HTTPS** is enforced by Cloudflare plus an Nginx redirect and HSTS. Nginx also sets security headers and rate-limits `/api/` per visitor IPv4 address or IPv6 /64 ([details](./INFRASTRUCTURE.md#runtime-on-the-vm)).
+2. **HTTPS** is enforced by Cloudflare plus an Nginx redirect and HSTS. Cloudflare's edge negotiates post-quantum X25519MLKEM768 with clients that offer it (and P-384, the classical fallback Mozilla recommends, with those that don't), and the tunnel [requires it](./INFRASTRUCTURE.md#runtime-on-the-vm). Nginx also sets security headers and rate-limits `/api/` per visitor IPv4 address or IPv6 /64 ([details](./INFRASTRUCTURE.md#runtime-on-the-vm)).
 3. **Same-origin only.** The frontend calls `/api/` on its own origin, which Nginx forwards to Flask (Vite's proxy does it locally), so Flask allows no cross-origin requests.
 4. **Untrusted content.** Project Markdown is sanitized at build time; message-board text has control and invisible characters stripped and is rendered as plain text; file-share downloads are always `application/octet-stream`.
 5. **Secrets** are fetched from Secret Manager by the VM at boot, never templated into Terraform output ([Secrets](./INFRASTRUCTURE.md#secrets)).
