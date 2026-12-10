@@ -152,7 +152,7 @@
     border: 1px solid var(--color-primary-opacity-30);
     border-radius: 3px;
     padding: 0.75rem;
-    background: var(--color-primary-opacity-10);
+    background: var(--color-fill-subtle);
     min-height: 100%;
   }
 

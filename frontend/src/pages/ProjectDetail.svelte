@@ -184,7 +184,7 @@
     border: 1px solid var(--color-text-primary);
     border-radius: 3px;
     padding: 0.9rem;
-    background: var(--color-primary-opacity-10);
+    background: var(--color-fill-subtle);
     margin-bottom: 1rem;
   }
 
@@ -212,7 +212,7 @@
   .project-content :global(blockquote) {
     border-left: 3px solid var(--color-text-primary);
     padding: 0.6rem 0.9rem;
-    background: var(--color-primary-opacity-10);
+    background: var(--color-fill-subtle);
     margin-bottom: 1rem;
   }
 

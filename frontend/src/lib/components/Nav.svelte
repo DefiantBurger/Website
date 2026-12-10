@@ -199,7 +199,7 @@
   }
 
   .menu-button[aria-expanded='true'] {
-    background-color: var(--color-primary-opacity-20);
+    background-color: var(--color-fill-hover);
     color: var(--color-text-hover);
   }
 

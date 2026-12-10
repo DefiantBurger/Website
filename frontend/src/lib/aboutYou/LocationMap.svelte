@@ -123,12 +123,12 @@
     position: absolute;
     max-width: none;
     user-select: none;
-    /* Muted dark map to match the terminal theme. */
-    filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.85);
+    filter: saturate(0.4) contrast(0.95);
   }
 
-  :global(:root[data-theme='light']) .tile {
-    filter: saturate(0.4) contrast(0.95);
+  /* Muted dark map to match the terminal theme. */
+  :global(:root[data-theme='dark']) .tile {
+    filter: invert(1) hue-rotate(180deg) saturate(0.35) brightness(0.85);
   }
 
   /* IP geolocation is approximate (city level), so show an area, not a pin. */

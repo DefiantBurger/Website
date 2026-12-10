@@ -134,7 +134,7 @@
 
 <style>
   .course-card {
-    background: var(--color-primary-opacity-15);
+    background: var(--color-fill);
     border: 1px solid var(--color-primary-opacity-30);
     border-radius: 3px;
     padding: 0.6rem;
@@ -176,7 +176,7 @@
 
   .course-card.selected {
     box-shadow: 0 0 0 2px var(--color-text-primary);
-    background: var(--color-primary-opacity-30);
+    background: var(--color-fill-strong);
   }
 
   .course-header {
@@ -224,7 +224,7 @@
     display: block;
     height: 6px;
     width: 100%;
-    background: var(--color-error-opacity-05);
+    background: var(--color-error-fill);
     border: 1px solid var(--color-primary-opacity-30);
     margin-top: 0.55rem;
   }

@@ -63,12 +63,12 @@
 
   .status-message--error {
     color: var(--color-error);
-    background-color: var(--color-error-opacity-05);
+    background-color: var(--color-error-fill);
   }
 
   .status-message--success {
     color: var(--color-success);
-    background-color: var(--color-success-opacity-05);
+    background-color: var(--color-success-fill);
   }
 
   .status-message.quiet {

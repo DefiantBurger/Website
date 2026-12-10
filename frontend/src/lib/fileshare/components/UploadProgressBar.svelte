@@ -62,20 +62,20 @@
     background: var(--color-bg-dark);
   }
 
+  /* Light mode's text color is a dark slate, which reads as a gray bar. */
   progress::-webkit-progress-value {
-    background: var(--color-text-primary);
+    background: var(--color-success);
   }
 
   progress::-moz-progress-bar {
+    background: var(--color-success);
+  }
+
+  :global(:root[data-theme='dark']) progress::-webkit-progress-value {
     background: var(--color-text-primary);
   }
 
-  /* Light mode's text color is a dark slate, which reads as a gray bar. */
-  :global(:root[data-theme='light']) progress::-webkit-progress-value {
-    background: var(--color-success);
-  }
-
-  :global(:root[data-theme='light']) progress::-moz-progress-bar {
-    background: var(--color-success);
+  :global(:root[data-theme='dark']) progress::-moz-progress-bar {
+    background: var(--color-text-primary);
   }
 </style>

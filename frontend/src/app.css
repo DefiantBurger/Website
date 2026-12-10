@@ -1,31 +1,38 @@
-/* Muted Terminal Theme - CSS Variables */
+/* Muted Terminal Theme - CSS Variables. Light is the default; dark overrides the colors.
+   Demos read the base colors through getComputedStyle (lib/demos/colormap.ts), so keep those hex. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   /* Primary Colors */
-  --color-bg-dark: #0d111c;
-  --color-bg-surface: #151a29;
-  --color-text-primary: #b8d8c5;
-  --color-text-hover: #d7ecdf;
+  --color-bg-dark: #eef3f8;
+  --color-bg-surface: #ffffff;
+  --color-text-primary: #31444f;
+  --color-text-hover: #1e2f38;
   /* Secondary text. Use this, not opacity, so it keeps 4.5:1 contrast. */
-  --color-text-muted: #8fa89a;
+  --color-text-muted: #56666f;
   /* Labels and highlights (e.g. Contact labels). */
-  --color-accent: #2ebdff;
+  --color-accent: #0a6696;
 
-  /* Status Colors */
-  --color-error: #ff6b6b;
-  --color-success: #85c79a;
-  --color-concurrent: #c792ea;
-  --color-warning: #e5c07b;
-  --color-red: #ff2d2d;
+  /* Status Colors. Darker than the dark-theme hues so text stays at 4.5:1 on light backgrounds. */
+  --color-error: #b03636;
+  --color-success: #2b6e43;
+  --color-concurrent: #7b3fb3;
+  --color-warning: #8a5a00;
+  --color-red: #e01b1b;
 
-  /* Transparency variants. Suffixes are the dark-theme opacity; light uses lower values for similar contrast. */
-  --color-primary-opacity-10: rgba(184, 216, 197, 0.1);
-  --color-primary-opacity-15: rgba(184, 216, 197, 0.15);
-  --color-primary-opacity-20: rgba(184, 216, 197, 0.2);
-  --color-primary-opacity-30: rgba(184, 216, 197, 0.3);
-  --color-primary-opacity-40: rgba(184, 216, 197, 0.4);
-  --color-error-opacity-05: rgba(255, 107, 107, 0.05);
-  --color-success-opacity-05: rgba(133, 199, 154, 0.05);
+  /* Line and shadow tints (suffix = percent), derived from the active theme's colors. */
+  --color-primary-opacity-10: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  --color-primary-opacity-15: color-mix(in srgb, var(--color-text-primary) 15%, transparent);
+  --color-primary-opacity-30: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+  --color-primary-opacity-40: color-mix(in srgb, var(--color-text-primary) 40%, transparent);
+
+  /* Backgrounds behind text. Dark text tints a light page more strongly than the reverse,
+     so these are set per theme, lighter here than in dark. */
+  --color-fill-subtle: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  --color-fill: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  --color-fill-hover: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  --color-fill-strong: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
+  --color-error-fill: color-mix(in srgb, var(--color-error) 8%, transparent);
+  --color-success-fill: color-mix(in srgb, var(--color-success) 8%, transparent);
 
   --font-mono: 'Courier New', 'Courier', monospace;
   /* Shared by Shell.svelte (panel height) and App.svelte (room left below the page). */
@@ -34,29 +41,27 @@
   --divider: 1px dashed var(--color-primary-opacity-30);
 }
 
-:root[data-theme='light'] {
-  color-scheme: light;
-  --color-bg-dark: #eef3f8;
-  --color-bg-surface: #ffffff;
-  --color-text-primary: #31444f;
-  --color-text-hover: #1e2f38;
-  --color-text-muted: #56666f;
-  --color-accent: #0a6696;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg-dark: #0d111c;
+  --color-bg-surface: #151a29;
+  --color-text-primary: #b8d8c5;
+  --color-text-hover: #d7ecdf;
+  --color-text-muted: #8fa89a;
+  --color-accent: #2ebdff;
 
-  /* Darker than the dark-theme hues so text stays at 4.5:1 on light backgrounds. */
-  --color-error: #b03636;
-  --color-success: #2b6e43;
-  --color-concurrent: #7b3fb3;
-  --color-warning: #8a5a00;
-  --color-red: #e01b1b;
+  --color-error: #ff6b6b;
+  --color-success: #85c79a;
+  --color-concurrent: #c792ea;
+  --color-warning: #e5c07b;
+  --color-red: #ff2d2d;
 
-  --color-primary-opacity-10: rgba(49, 68, 79, 0.06);
-  --color-primary-opacity-15: rgba(49, 68, 79, 0.1);
-  --color-primary-opacity-20: rgba(49, 68, 79, 0.14);
-  --color-primary-opacity-30: rgba(49, 68, 79, 0.2);
-  --color-primary-opacity-40: rgba(49, 68, 79, 0.3);
-  --color-error-opacity-05: rgba(176, 54, 54, 0.08);
-  --color-success-opacity-05: rgba(43, 110, 67, 0.08);
+  --color-fill-subtle: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  --color-fill: color-mix(in srgb, var(--color-text-primary) 15%, transparent);
+  --color-fill-hover: color-mix(in srgb, var(--color-text-primary) 20%, transparent);
+  --color-fill-strong: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
+  --color-error-fill: color-mix(in srgb, var(--color-error) 5%, transparent);
+  --color-success-fill: color-mix(in srgb, var(--color-success) 5%, transparent);
 }
 
 * {
@@ -247,7 +252,7 @@ button,
 
 button:hover,
 .button:hover {
-  background-color: var(--color-primary-opacity-20);
+  background-color: var(--color-fill-hover);
   color: var(--color-text-hover);
   box-shadow: 0 0 8px var(--color-primary-opacity-30);
 }
@@ -262,7 +267,7 @@ button.danger {
 }
 
 button.danger:hover {
-  background: var(--color-error-opacity-05);
+  background: var(--color-error-fill);
   color: var(--color-error);
 }
 

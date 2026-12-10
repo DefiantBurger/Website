@@ -214,7 +214,7 @@
     padding: 0.2rem 0.55rem;
     border: 1px solid var(--color-text-primary);
     border-radius: 2px;
-    background: var(--color-primary-opacity-10);
+    background: var(--color-fill-subtle);
     white-space: nowrap;
   }
 
