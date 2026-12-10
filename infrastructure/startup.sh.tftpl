@@ -212,7 +212,8 @@ mark_ready() {
 	local value tries=0
 	if [[ -e ${app_path}/current ]]; then
 		value="$(basename "$(readlink ${app_path}/current)")"
-		until curl -fsS -o /dev/null http://127.0.0.1:20241/ready; do
+		# No -S: early polls often catch cloudflared mid-restart; the timeout below reports real failures.
+		until curl -fs -o /dev/null http://127.0.0.1:20241/ready; do
 			if (( ++tries >= 24 )); then
 				echo "ERROR: serving $value, but cloudflared hasn't connected after 2 minutes; not marking ready." >&2
 				return 1
