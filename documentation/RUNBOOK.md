@@ -10,8 +10,8 @@ Deploys ship only the release tarball; the VM's config ships through Terraform (
 | --- | --- |
 | App code or project content | Push to `main`, check that *Test* passed, then `just deploy` (needs `gh`; refuses unless local `main` matches `origin/main`, follows the run, exits non-zero on failure). Also retries a failed deploy. |
 | Docs only (`documentation/**`, any `README.md`) | Push. *Test* is skipped. |
-| Terraform config | `./tf.sh plan`, then `./tf.sh apply`. A change to `vm_spec` (image, machine type, zone) is a zero-downtime [swap](./INFRASTRUCTURE.md#vm-swaps). |
-| VM config (startup script, or `vm/`: units, Nginx, firewall rules, deploy script, sudoers, apt, sysctl, rsyslog and guest agent settings) | `./tf.sh apply` updates the VM in place; then [apply the changes](#apply-vm-config-changes). |
+| Terraform config | `just tf plan`, then `just tf apply`. A change to `vm_spec` (image, machine type, zone) is a zero-downtime [swap](./INFRASTRUCTURE.md#vm-swaps). |
+| VM config (startup script, or `vm/`: units, Nginx, firewall rules, deploy script, sudoers, apt, sysctl, rsyslog and guest agent settings) | `just tf apply` updates the VM in place; then [apply the changes](#apply-vm-config-changes). |
 | Roll back | [Roll Back a Release](#roll-back-a-release). |
 
 Before applying a change to anything in `infrastructure/` that reaches the VM, run its [local tests](./DEVELOPMENT.md#vm-script-tests).
@@ -26,7 +26,7 @@ curl https://josephcicalese.com/api/health/
 curl https://josephcicalese.com/api/fileshare/status/
 ```
 
-On the VM (`infrastructure/ssh.sh` finds it and opens a shell over IAP; `--vm <name>` picks one during a swap):
+On the VM (`just ssh` finds it and opens a shell over IAP; `--vm <name>` picks one during a swap):
 
 ```bash
 sudo systemctl status flaskapp nginx cloudflared
@@ -55,19 +55,19 @@ It stays rolled back until the next manual deploy, so revert or fix the bad comm
 
 Deploys don't touch the VM's config. After editing `infrastructure/startup.sh.tftpl` or anything in `infrastructure/vm/` (Nginx, units, the deploy script, sudoers, apt, sysctl, rsyslog or guest agent settings):
 
-1. `./tf.sh plan` should show the VM (`google_compute_instance.default`) updated in place (`~ metadata`). If it shows a replacement, that's a [swap](#swap-the-vm); make sure you meant one.
-2. `./tf.sh apply`.
+1. `just tf plan` should show the VM (`google_compute_instance.default`) updated in place (`~ metadata`). If it shows a replacement, that's a [swap](#swap-the-vm); make sure you meant one.
+2. `just tf apply`.
 3. Run the new startup script now rather than waiting for a reboot:
 
    ```bash
-   infrastructure/ssh.sh 'sudo google_metadata_script_runner startup'
+   just ssh 'sudo google_metadata_script_runner startup'
    ```
 
 It prints each file it updated (also appended to `/var/log/startup-script.log`) and restarts only what those files affect. Unchanged files are left alone, so a rerun is safe. If `nginx -t` fails, it restores the previous Nginx files, leaves Nginx running, and exits with an error; fix the template and repeat. Nginx is reloaded, not restarted, and a reload can't rebind `listen` to another address: after changing it, also run `sudo systemctl restart nginx`.
 
 ## Swap the VM
 
-Changing `vm_spec` in `main.tf` swaps the VM ([how it works](./INFRASTRUCTURE.md#vm-swaps)). To swap without changing anything, say to replace a misbehaving VM, run `./tf.sh apply -replace=random_id.vm`. Don't `-replace` the instance itself: the new VM would get the old one's name, which it can't share while the old one exists.
+Changing `vm_spec` in `main.tf` swaps the VM ([how it works](./INFRASTRUCTURE.md#vm-swaps)). To swap without changing anything, say to replace a misbehaving VM, run `just tf apply -replace=random_id.vm`. Don't `-replace` the instance itself: the new VM would get the old one's name, which it can't share while the old one exists.
 
 While it runs, watch the site from another terminal. It should stay at `200` throughout:
 
@@ -79,11 +79,11 @@ Once it finishes, check what the readiness check doesn't: upload and download a 
 
 ### If a swap fails
 
-The apply fails after 15 minutes. The old VM keeps serving, and *Deploy* refuses to run until the swap is resolved. `./tf.sh plan` shows the old VM as a deposed object and `terraform_data.vm_ready` as tainted; both clear on the next successful apply.
+The apply fails after 15 minutes. The old VM keeps serving, and *Deploy* refuses to run until the swap is resolved. `just tf plan` shows the old VM as a deposed object and `terraform_data.vm_ready` as tainted; both clear on the next successful apply.
 
-To find out why, read the new VM's startup log: `gcloud compute instances get-serial-port-output <new VM> --zone us-central1-a | grep startup-script`, or `infrastructure/ssh.sh --vm <new VM>`. Then either:
+To find out why, read the new VM's startup log: `gcloud compute instances get-serial-port-output <new VM> --zone us-central1-a | grep startup-script`, or `just ssh --vm <new VM>`. Then either:
 
-- **Fix it and retry.** Changes to the startup script or `infrastructure/vm/` reach the new VM through `./tf.sh apply`, followed by `infrastructure/ssh.sh --vm <new VM> 'sudo google_metadata_script_runner startup'` while the apply waits. If the new VM recovered on its own, say the tunnel connected late, rerun its startup script the same way to mark it ready, then apply.
+- **Fix it and retry.** Changes to the startup script or `infrastructure/vm/` reach the new VM through `just tf apply`, followed by `just ssh --vm <new VM> 'sudo google_metadata_script_runner startup'` while the apply waits. If the new VM recovered on its own, say the tunnel connected late, rerun its startup script the same way to mark it ready, then apply.
 - **Roll back.** Revert the `vm_spec` change and apply. That's another swap: a third VM replaces both once it's ready.
 
 ## Update the Kernel
@@ -91,7 +91,7 @@ To find out why, read the new VM's startup log: `gcloud compute instances get-se
 The kernel comes only from the boot image pinned in `main.tf`, since an automatically installed kernel once crashed the VM on every boot (Debian 12 kernel `6.1.0-55`, November 2026). To update it:
 
 1. Find the newest image: `gcloud compute images describe-from-family debian-13 --project debian-cloud --format='value(name)'`.
-2. Set it in `vm_spec` in `main.tf`, then `./tf.sh apply`, which [swaps](#swap-the-vm) the VM. A kernel that crashes on boot never marks the new VM ready, so the old one keeps serving.
+2. Set it in `vm_spec` in `main.tf`, then `just tf apply`, which [swaps](#swap-the-vm) the VM. A kernel that crashes on boot never marks the new VM ready, so the old one keeps serving.
 3. Watch the new VM's serial log (`serial_port_1_output` in Logs Explorer) for at least 30 minutes, since an oops after the swap has no old VM to fall back on. If the kernel oopses, the VM reboots in a loop; pin the previous image and apply again.
 
 ## Restore Terraform State
@@ -101,7 +101,7 @@ When an apply or refactor leaves state wrong, copy an older generation of the st
 ```bash
 gcloud storage ls -a gs://josephcicalese-com-tfstate/prod/default.tfstate   # every generation; larger numbers are newer
 gcloud storage cp 'gs://josephcicalese-com-tfstate/prod/default.tfstate#<generation>' gs://josephcicalese-com-tfstate/prod/default.tfstate
-./tf.sh plan
+just tf plan
 ```
 
 Anything created after that generation drops out of state, so `plan` tries to create it again and the apply fails with "already exists". Delete those resources by hand, or bring them back into state with `import` blocks.
@@ -117,8 +117,8 @@ Anything created after that generation drops out of state, so `plan` tries to cr
 
 ## First-Time Setup
 
-1. Bootstrap the [state bucket](./INFRASTRUCTURE.md#resources), which has to exist before the backend can use it. Comment out the `backend` block in `versions.tf`, run `./tf.sh init` and `./tf.sh apply -target=google_storage_bucket.tfstate`, restore the block, then run `./tf.sh init -migrate-state`. Bucket names are global, so in a new project while the old bucket still exists, rename it in both `state.tf` and `versions.tf` first.
-2. `./tf.sh apply`. With the release bucket empty, the VM marks itself ready with no release, so the apply can finish.
+1. Bootstrap the [state bucket](./INFRASTRUCTURE.md#resources), which has to exist before the backend can use it. Comment out the `backend` block in `versions.tf`, run `just tf init` and `just tf apply -target=google_storage_bucket.tfstate`, restore the block, then run `just tf init -migrate-state`. Bucket names are global, so in a new project while the old bucket still exists, rename it in both `state.tf` and `versions.tf` first.
+2. `just tf apply`. With the release bucket empty, the VM marks itself ready with no release, so the apply can finish.
 3. In GitHub → Settings → Environments, create `production` (no required reviewers).
 4. In GitHub → Settings → Variables → Actions, set `GCP_WIF_PROVIDER` and `GCP_DEPLOYER_SA` from the Terraform outputs.
 5. Run *Deploy* on `main`. The release bucket is empty until then, so this first deploy is manual.
@@ -130,7 +130,7 @@ Anything created after that generation drops out of state, so `plan` tries to cr
 - **`google-github-actions/auth` fails:** the `GCP_WIF_PROVIDER` / `GCP_DEPLOYER_SA` repository variables are missing or wrong, or the job didn't run on `main` in the `production` environment (the provider rejects anything else).
 - **"Find the VM" fails with `Found 2 VMs`:** a swap is in progress or failed; see [Swap the VM](#swap-the-vm). With `Found 0 VMs`, the VM is missing its `app=personalwebsite` label.
 - **`gcloud compute ssh` fails:** check the deployer's IAP and OS Login roles in `github_deploy.tf`, and that the VM has finished provisioning (`/var/log/startup-script.log`).
-- **`gcloud compute ssh` fails with `Permission denied (publickey)`** and the serial log shows `google_authorized_keys` (not `google_authorized_principals`) for the deployer: the legacy `google-guest-agent.service` is running beside the plugin manager, and the two break OS Login's certificate check. Starting it by hand (`systemctl restart google-guest-agent`) does this. Fix with `infrastructure/ssh.sh 'sudo systemctl stop google-guest-agent && sudo systemctl restart google-guest-agent-manager'`.
+- **`gcloud compute ssh` fails with `Permission denied (publickey)`** and the serial log shows `google_authorized_keys` (not `google_authorized_principals`) for the deployer: the legacy `google-guest-agent.service` is running beside the plugin manager, and the two break OS Login's certificate check. Starting it by hand (`systemctl restart google-guest-agent`) does this. Fix with `just ssh 'sudo systemctl stop google-guest-agent && sudo systemctl restart google-guest-agent-manager'`.
 - **`personalwebsite-deploy` fails its health check:** the step log includes the last 50 `flaskapp` journal lines. The previous release is still serving.
 
 ### Frontend reports "Expected JSON" or fails to load data
@@ -156,4 +156,4 @@ The key is wrong, the files expired (10 minutes), the app restarted (a deploy, r
 
 ### Terraform waits on a state lock
 
-`Error acquiring the state lock` means another run holds `prod/default.tflock`, or a run crashed without releasing it. Make sure no other `tf.sh` run (including `just test-infra`) is still going, then run `./tf.sh force-unlock <ID>` with the lock ID from the error.
+`Error acquiring the state lock` means another run holds `prod/default.tflock`, or a run crashed without releasing it. Make sure no other `just tf` run (including `just test-infra`) is still going, then run `just tf force-unlock <ID>` with the lock ID from the error.

@@ -2,7 +2,7 @@
 
 Provisioning and releases are separate. **Terraform** (`infrastructure/`) provisions the infrastructure and the VM, rarely. **GitHub Actions** ships releases: `deploy.yaml` runs only by hand on `main`, so pushes and merges never deploy. How to ship each kind of change is in the [Runbook](./RUNBOOK.md#ship-a-change).
 
-Always run Terraform through `./tf.sh` from `infrastructure/`; it fetches the Cloudflare API token first ([Secrets](#secrets)). Inputs and their defaults are in `variables.tf`; versions are in `versions.tf`.
+Always run Terraform through `just tf` (which runs `infrastructure/tf.sh`); it fetches the Cloudflare API token first ([Secrets](#secrets)). Inputs and their defaults are in `variables.tf`; versions are in `versions.tf`.
 
 > **Replacing the VM is a zero-downtime swap.** A new VM starts next to the old one, installs the last release *Deploy* published to the release bucket, and joins the tunnel. Only then does Terraform delete the old VM. If the new VM never gets ready, the apply fails and the old VM keeps serving. See [VM Swaps](#vm-swaps).
 
