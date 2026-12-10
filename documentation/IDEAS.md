@@ -58,52 +58,13 @@ A weekly scheduled `plan` that keeps one issue open while live infrastructure di
 - Read access to state is read access to the tunnel secret ([Secrets](./INFRASTRUCTURE.md#secrets)), so this identity can leak it, but can't change anything. Rotating the secret recovers.
 - With state access, CI could also render the startup script and shellcheck the `.tftpl` files, which only `just test-infra` does today.
 
+### Write-path health checks
+
+Deploy and swap health checks only read (`/api/health/` and the home page), so a release or `flaskapp` sandbox change that breaks writes or the uptime fetch passes them. Exercise those too: a throwaway file-share upload and download, and `/api/site-info/` returning uptime, either in `personalwebsite-deploy`'s check or in a fuller CI workflow after *Deploy*. A message-board post would show up on the board, so it needs a test-only path or stays a manual check.
+
 ### Email Routing in Terraform
 
 Email Routing is configured in the dashboard today ([Infrastructure](./INFRASTRUCTURE.md#resources)), so a zone rebuild loses it. Import `cloudflare_email_routing_settings` and `cloudflare_email_routing_dns` (both by zone ID) with `import` blocks. The repo is public, so rule destination addresses either go in a tfvars variable or stay in the dashboard.
-
-### Shielded VM
-
-In `infrastructure/main.tf`, add `secure_boot = true` to `local.vm_spec`, and to `google_compute_instance.default`:
-
-```hcl
-shielded_instance_config {
-  enable_secure_boot          = local.vm_spec.secure_boot
-  enable_vtpm                 = true
-  enable_integrity_monitoring = true
-}
-```
-
-Debian's GCE images are UEFI and support Shielded VM; e2 machines do too. vTPM and integrity monitoring are already GCP's defaults, so the real change is Secure Boot, which refuses unsigned kernel modules (none are used). Changing it in place would need a stop/start; through `vm_spec` it's a zero-downtime [swap](./INFRASTRUCTURE.md#vm-swaps) instead, and a VM that won't boot with it never replaces the old one. `./tf.sh plan` should show a swap.
-
-### Tighter systemd sandboxing
-
-`flaskapp.service.tftpl` has `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, and `NoNewPrivileges`, but `systemd-analyze security flaskapp` still scores it as exposed. Safe additions for a non-root Python process that only serves HTTP on loopback and writes `data_path`:
-
-```
-ProtectKernelTunables=yes
-ProtectKernelModules=yes
-ProtectControlGroups=yes
-ProtectClock=yes
-ProtectHostname=yes
-ProtectProc=invisible
-ProcSubset=pid
-PrivateDevices=yes
-RestrictNamespaces=yes
-RestrictRealtime=yes
-RestrictSUIDSGID=yes
-LockPersonality=yes
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
-CapabilityBoundingSet=
-SystemCallFilter=@system-service
-SystemCallArchitectures=native
-UMask=077
-```
-
-- `MemoryDenyWriteExecute=yes` is now worth trying too: it was left out because `cryptography` pulled in cffi, whose libffi trampolines can need writable-and-executable memory, and the backend no longer depends on it.
-- `UMask=077` makes file-share files mode 600, which is fine because only `flaskapp` reads them.
-- `vm/cloudflared.service.tftpl` already gets most of this from `DynamicUser=yes`; the `Protect*`, `Restrict*`, `LockPersonality`, `CapabilityBoundingSet=`, and `SystemCallFilter` lines apply there too. It needs `AF_INET AF_INET6 AF_UNIX` for the QUIC tunnel.
-- **Test on the VM first:** edit `/etc/systemd/system/flaskapp.service`, `systemctl daemon-reload && systemctl restart flaskapp`, then `systemd-analyze security flaskapp`, `curl http://127.0.0.1:5000/api/health/`, and a file-share upload and download through the site. Only then commit the same lines to the templates and [apply them](./RUNBOOK.md#apply-vm-config-changes), which overwrites the hand edit.
 
 ### Cloudflare zone settings in Terraform
 

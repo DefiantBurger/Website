@@ -4,13 +4,13 @@ provider "google" {
 }
 
 resource "google_compute_network" "vpc_network" {
-  name                    = "my-custom-mode-network"
+  name                    = "personalwebsite-network"
   auto_create_subnetworks = false
   mtu                     = 1460
 }
 
 resource "google_compute_subnetwork" "default" {
-  name          = "my-custom-subnet"
+  name          = "personalwebsite-subnet"
   ip_cidr_range = "10.0.1.0/24"
   region        = var.project_region
   network       = google_compute_network.vpc_network.id
@@ -64,6 +64,7 @@ locals {
     image        = "debian-cloud/debian-13-trixie-v20261116"
     machine_type = "e2-micro"
     zone         = var.project_zone
+    secure_boot  = true
   }
 }
 
@@ -76,7 +77,8 @@ resource "google_service_account" "vm_runtime" {
 # spec while the VM that last used it may still exist, and names must be unique.
 resource "random_id" "vm" {
   byte_length = 3
-  keepers     = local.vm_spec
+  # The subnet too: moving the VM to a new one also replaces it.
+  keepers = merge(local.vm_spec, { subnetwork = google_compute_subnetwork.default.id })
 }
 
 resource "google_compute_instance" "default" {
@@ -91,6 +93,14 @@ resource "google_compute_instance" "default" {
     initialize_params {
       image = local.vm_spec.image
     }
+  }
+
+  # vTPM and integrity monitoring are GCP's defaults; Secure Boot refuses unsigned kernel
+  # modules (none are used).
+  shielded_instance_config {
+    enable_secure_boot          = local.vm_spec.secure_boot
+    enable_vtpm                 = true
+    enable_integrity_monitoring = true
   }
 
   metadata = {
@@ -172,4 +182,9 @@ resource "google_compute_firewall" "allow_iap_ssh" {
 
   source_ranges = ["35.235.240.0/20"] # Google's IAP TCP forwarding IP range
   target_tags   = ["ssh"]
+
+  # The provider plans a network change as an in-place update, which GCE refuses.
+  lifecycle {
+    replace_triggered_by = [google_compute_network.vpc_network.id]
+  }
 }

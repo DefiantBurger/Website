@@ -25,6 +25,29 @@ ReadWritePaths=${data_path}
 ProtectHome=yes
 PrivateTmp=yes
 NoNewPrivileges=yes
+# The rest leaves a process that serves HTTP on loopback, fetches the status page, and
+# writes its data. Check the score with `systemd-analyze security flaskapp`.
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# No W+X memory: fine since the backend has no compiled dependencies that JIT (cffi did).
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+# File-share payloads are read only by flaskapp.
+UMask=077
 
 [Install]
 WantedBy=multi-user.target

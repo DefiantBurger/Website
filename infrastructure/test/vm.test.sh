@@ -388,6 +388,27 @@ group_broken() {
 	check "Flask installed in the venv" 'x "/opt/personalwebsite/current/backend/.venv/bin/python3 -c \"import flask\""'
 	check "planted module in the caller's directory not run" '! x "test -e /pwned"'
 	check "setuid bit stripped" '[[ "$(x "stat -c %a /opt/personalwebsite/current/frontend/dist/index.html")" == 755 ]]'
+
+	echo "U. The real backend works inside flaskapp's sandbox"
+	# What a swap's readiness check doesn't reach: writes to data_path and the outbound fetch.
+	sha=5555555555555555555555555555555555555555
+	local backend="$HERE/../../backend"
+	variant_release app "cp '$OUT/requirements.txt' backend/requirements.txt && cp '$backend/main.py' backend/ && cp -r '$backend/app' backend/ && find backend/app -name __pycache__ -prune -exec rm -rf {} +"
+	deploy app "$sha"
+	check "real backend deploys (got $RC)" '[[ $RC == 0 ]] && grep -q "Now serving $sha" <<< "$LOG"'
+	local api='http://127.0.0.1/api' tok
+	tok="$(printf %043d 0)"
+	x "cd /opt/personalwebsite/current/backend && .venv/bin/python3 -c 'import os; from app.fileshare import _ciphertext_size; open(\"/tmp/ct\", \"wb\").write(os.urandom(_ciphertext_size(5)))'"
+	local id
+	id="$(x "curl -s -F file=@/tmp/ct -F token=$tok -F salt=$(printf %022d 0) -F encryptedName=$(printf %0363d 0) $api/fileshare/upload/" | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])' 2>/dev/null)"
+	check "file-share upload stored" '[[ -n "$id" ]]'
+	check "payloads are private to flaskapp (UMask)" '[[ "$(x "stat -c \"%a %U\" /var/lib/personalwebsite/fileshare/* | sort -u | grep -v ^700")" == "600 flaskapp" ]]'
+	check "file-share download returns the same bytes" 'x "curl -s -d token=$tok -d id=$id $api/fileshare/access/ | cmp -s - /tmp/ct"'
+	check "message board post accepted" '[[ "$(x "curl -s -o /dev/null -w %{http_code} -H \"Content-Type: application/json\" -d \"{\\\"text\\\": \\\"hi\\\"}\" $api/messageboard/messages/")" == 201 ]]'
+	# Fetches status.josephcicalese.com: DNS and outbound HTTPS under RestrictAddressFamilies.
+	check "uptime fetched from the status page" 'x "curl -s $api/site-info/" | python3 -c "import json, sys; sys.exit(json.load(sys.stdin)[\"uptime\"] is None)"'
+	check "no errors in flaskapp's log" '! x "journalctl -u flaskapp -o cat | grep -iE \"traceback|error|denied\""'
+	x 'systemd-analyze security flaskapp --no-pager | tail -1'
 }
 
 group_tunnel() {
@@ -401,6 +422,8 @@ group_tunnel() {
 	check "script fails (got $RC)" '[[ $RC != 0 ]]'
 	check "release serves locally" 'logged "Now serving $GOOD"'
 	check "the real cloudflared's /ready says not connected" '[[ "$(x "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:20241/ready")" == 503 ]]'
+	# Cloudflare's answer about the made-up tunnel, so the sandbox let it resolve and connect.
+	check "it reached Cloudflare's edge through its sandbox" 'x "journalctl -u cloudflared -o cat" | grep -q "Failed to get tunnel"'
 	check "not marked ready" '[[ -z "$(ready_attr)" ]] && logged "connected after 2 minutes"'
 }
 

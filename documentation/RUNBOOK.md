@@ -75,6 +75,8 @@ While it runs, watch the site from another terminal. It should stay at `200` thr
 while sleep 1; do curl -s -o /dev/null -w '%{http_code} ' https://josephcicalese.com/api/health/; done
 ```
 
+Once it finishes, check what the readiness check doesn't: upload and download a file on File Share, post on the Message Board, and confirm the footer shows uptime (`curl https://josephcicalese.com/api/site-info/` returns a non-null `uptime`). A failure there usually means the `flaskapp` sandbox blocks something; `sudo journalctl -u flaskapp` shows it.
+
 ### If a swap fails
 
 The apply fails after 15 minutes. The old VM keeps serving, and *Deploy* refuses to run until the swap is resolved. `./tf.sh plan` shows the old VM as a deposed object and `terraform_data.vm_ready` as tainted; both clear on the next successful apply.

@@ -56,7 +56,7 @@ just check-docs                          # doc links
 ### VM Script Tests
 
 `infrastructure/test/run.sh` checks everything that reaches the VM, locally, in about 5 minutes:
-- It runs the rendered startup script in Debian 13 containers with systemd, with `gcloud`, `sysctl`, and the metadata server stubbed. The scenarios cover first boot, reruns, config changes and their failure handling, and a new VM in a swap whose release is good, broken, or can't reach the tunnel. They also check the metadata firewall, the upload caps, and that the deploy script refuses tarballs that could run code as root.
+- It runs the rendered startup script in Debian 13 containers with systemd, with `gcloud`, `sysctl`, and the metadata server stubbed. The scenarios cover first boot, reruns, config changes and their failure handling, and a new VM in a swap whose release is good, broken, or can't reach the tunnel. They also check the metadata firewall, the upload caps, that the deploy script refuses tarballs that could run code as root, and that the real backend's file share, message board, and uptime fetch work inside `flaskapp`'s sandbox (the uptime check needs internet access).
 - It also tests `wait-for-vm.sh`, and Terraform's swap ordering with a local stand-in config.
 
 It needs Docker, shellcheck, Terraform, uv, and `tf.sh`'s gcloud login (rendering reads Terraform state). Run it after changing anything in `infrastructure/` that reaches the VM. It can't model GCE itself (the guest environment, IAM, a real tunnel), so watch the first real run of anything new.
