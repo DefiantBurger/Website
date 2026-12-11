@@ -50,7 +50,6 @@
       "INTEREGR 397",
       "E C E 313",
       "E C E 335",
-      "E C E 305",
       "STAT 311",
       "PHYSICS 531",
       "PHYSICS 301",
@@ -63,7 +62,8 @@
       "E C E 453",
       "E C E 556",
       "E C E 549",
-      "PHYSICS 361"
+      "PHYSICS 361",
+      "E C E 305"
     ],
     "fall28": [
       "COMP SCI 537",
