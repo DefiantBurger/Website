@@ -18,13 +18,13 @@ Svelte + Vite frontend, Flask API backend, on a single GCP VM (provisioned by Te
 
 ## Quick Start
 
-Requires Python 3.13+, [uv](https://docs.astral.sh/uv/), Node.js 22.18+ (the test scripts run TypeScript directly), pnpm, and [just](https://just.systems).
+Requires Python 3.13+, [uv](https://docs.astral.sh/uv/), Node.js 22.18+ (the browser scripts run TypeScript directly), pnpm, [just](https://just.systems), and Google Chrome (component tests, smoke test, and a11y scan).
 
 ```bash
 (cd backend && uv sync)
 (cd frontend && pnpm install)
 just dev     # backend on :5000, Vite dev server on :5173
-just test    # all tests and checks (--no-browser to skip the browser checks)
+just test    # all tests and checks (--no-browser to skip smoke + a11y)
 ```
 
 Run `just` for the other recipes; they're described in [Development](./documentation/DEVELOPMENT.md#scripts).

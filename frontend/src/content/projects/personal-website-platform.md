@@ -173,7 +173,7 @@ Provisioning and releases are separate. Terraform builds the VM rarely. GitHub A
 
 ```mermaid
 flowchart LR
-    P[Push or PR] --> T[Test: lint, types, unit tests, pytest, build]
+    P[Push or PR] --> T[Test: lint, types, tests, build, smoke + a11y]
     M[just deploy] --> PK[package: build + tarball]
     PK --> D[deploy over IAP SSH]
     D --> H{health check}
@@ -182,7 +182,7 @@ flowchart LR
     S -->|pass| B[publish to release bucket]
 ```
 
-1. Pull requests and pushes to `main` run the Test workflow: Ruff and pytest on the backend; ESLint, Prettier, svelte-check, unit tests, and a production build on the frontend. Docs-only pushes skip it.
+1. Pull requests and pushes to `main` run the Test workflow: Ruff and pytest on the backend; ESLint, Prettier, svelte-check, unit and component tests, and a production build on the frontend; then the smoke test and accessibility scan against that build. Docs-only pushes skip it.
 2. `just deploy` refuses to run unless local `main` matches `origin/main`, then triggers the manual Deploy workflow. Deploy doesn't rerun the tests, so I check that Test passed first.
 3. The package job builds the frontend, exports hash-pinned backend requirements from `uv.lock`, and packages a release tarball.
 4. The deploy job authenticates with Workload Identity Federation (no stored keys) and streams the tarball to the VM over IAP SSH.

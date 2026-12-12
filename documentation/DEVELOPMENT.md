@@ -11,6 +11,7 @@ Scripts live in `scripts/` (Terraform's stay in `infrastructure/`), and the root
 | `just dev` | `dev.sh` | Runs the backend on :5000 and the Vite dev server on :5173 (which forwards `/api/` to the backend, like Nginx in production), stops both on Ctrl+C, and defaults the [environment](#environment). |
 | `just test` | `test.sh` | Every [check](#checks) except the VM script tests; `--no-browser` skips smoke + a11y. |
 | `just format` | `format.sh` | Formats every file (Ruff + Prettier). |
+| `just outdated` | `outdated.sh` | Lists pins with newer releases ([details](#updating-dependencies)). |
 | `just check-docs` | `check-docs.sh` | Checks that links between docs resolve, and that doc names and headings mentioned in code still exist. |
 | `just icons` | `gen-icons.sh` | Regenerates the PNG/ICO icons from `frontend/public/favicon.svg` ([details](./IMPLEMENTATION.md#routing)). |
 | `just deploy` | `deploy.sh` | Deploys `origin/main` and follows the run ([Runbook](./RUNBOOK.md#ship-a-change)). |

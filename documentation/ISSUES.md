@@ -8,7 +8,7 @@ Items are confirmed issues unless labelled **High** (priority), **Likely**, **Po
 
 ## Infrastructure
 
-1. **Minor:** `pnpm audit` reports two advisories with no in-range fix: minimatch 10 (moderate, via ESLint, which hasn't moved to minimatch 11) and KaTeX (low, prototype pollution, fixed in 0.18.2, outside `^0.16`). Neither sees untrusted input: minimatch is dev tooling, and the vulnerable KaTeX runs only at build time on the project write-ups (the browser gets its CSS, plus Mermaid's own, already patched, 0.18 copy). The KaTeX bump needs checking that `rehype-katex` accepts 0.18 and the math renders the same.
+1. **Minor:** `pnpm audit` reports a KaTeX advisory (low, prototype pollution, fixed in 0.18.2, outside `^0.16`). It doesn't see untrusted input: the vulnerable KaTeX runs only at build time on the project write-ups (the browser gets its CSS, plus Mermaid's own, already patched, 0.18 copy). The bump needs checking that `rehype-katex` accepts 0.18 and the math renders the same.
 
 ## Appendix: Non-Issues
 

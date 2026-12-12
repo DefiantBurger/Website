@@ -1,4 +1,3 @@
-// Kept free of `import.meta.env` so it loads in the Node unit tests.
 import { DEFAULT_TIMEOUT_MS, NETWORK_MESSAGE, TIMEOUT_MESSAGE } from './fetchTimeout';
 
 export const STALL_TIMEOUT_MS = 30_000;

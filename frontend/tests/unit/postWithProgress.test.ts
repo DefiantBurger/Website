@@ -43,7 +43,7 @@ class FakeXhr {
   }
 }
 
-// node --test runs each file in its own process, so the fake can't leak into other tests.
+// Vitest isolates each test file, so the fake can't leak into other tests.
 globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
 
 describe('postWithProgress', () => {

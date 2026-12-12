@@ -1,5 +1,3 @@
-// Kept free of `import.meta.env` so it loads in the Node unit tests.
-
 export const DEFAULT_TIMEOUT_MS = 15_000;
 
 export const TIMEOUT_MESSAGE = 'The server took too long to respond. Please try again.';

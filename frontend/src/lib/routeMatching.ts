@@ -1,4 +1,4 @@
-// Pure path helpers for router.svelte.ts, kept rune-free so unit tests can import them.
+// Pure path helpers for router.svelte.ts, testable without its reactive state.
 
 import { closest, distance } from 'fastest-levenshtein';
 
