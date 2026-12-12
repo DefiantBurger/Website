@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { cspHashes } from './plugins/cspHashes.ts';
+import { ogImages } from './plugins/ogImages.ts';
 import { precompress } from './plugins/precompress.ts';
 import { projectsPlugin, readPublishedProjects } from './plugins/projects.ts';
 import { routeHtml } from './plugins/routeHtml.ts';
@@ -39,6 +40,7 @@ export default defineConfig({
     svelte(),
     projectsPlugin(PROJECTS_DIR),
     routeHtml(SITE_ORIGIN, () => readPublishedProjects(PROJECTS_DIR)),
+    ogImages(() => readPublishedProjects(PROJECTS_DIR)),
     cspHashes(NGINX_CONF),
     precompress(),
   ],

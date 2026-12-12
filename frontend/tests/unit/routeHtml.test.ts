@@ -61,7 +61,12 @@ describe('renderHead', () => {
     assert.match(head, /<title>A &quot;B&quot; &amp; &lt;C&gt; · /);
     assert.match(head, /<link rel="canonical" href="https:\/\/example.com\/x" data-static-meta/);
     assert.match(head, /property="og:url" content="https:\/\/example.com\/x"/);
-    assert.match(head, /property="og:image" content="https:\/\/example.com\/og-image.png"/);
+    assert.match(head, /property="og:image" content="https:\/\/example.com\/og\/x.png"/);
+  });
+
+  test("points the 404 page's image at the home card", () => {
+    const head = renderHead(notFoundHead, ORIGIN);
+    assert.match(head, /property="og:image" content="https:\/\/example.com\/og\/home.png"/);
   });
 
   test('uses the site name when the page has no title', () => {

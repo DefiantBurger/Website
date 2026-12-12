@@ -35,6 +35,14 @@ const NOSCRIPT_MARKER = '<!-- noscript-links -->';
 const escapeHtml = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+export const OG_WIDTH = 1200;
+export const OG_HEIGHT = 630;
+
+/** Where a route's link-preview card is served (written by plugins/ogImages.ts). */
+export function ogImagePath(path: string): string {
+  return `/og${path === '/' ? '/home' : path}.png`;
+}
+
 /** Every path the SPA can render, with `/projects/:slug` expanded to real slugs. */
 export function pageHeads(projects: readonly ProjectSummary[]): PageHead[] {
   return definitions.flatMap((definition): PageHead[] => {
@@ -105,8 +113,11 @@ export function renderHead(page: PageHead, origin: string): string {
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`,
-    `<meta property="og:image" content="${escapeHtml(origin)}/og-image.png" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    // The 404 page has no card of its own, so it shows the home page's.
+    `<meta property="og:image" content="${escapeHtml(origin + ogImagePath(page.canonicalPath ?? '/'))}" />`,
+    `<meta property="og:image:width" content="${OG_WIDTH}" />`,
+    `<meta property="og:image:height" content="${OG_HEIGHT}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
   ];
   if (page.canonicalPath) {
     const url = escapeHtml(origin + page.canonicalPath);
