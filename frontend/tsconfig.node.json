@@ -5,7 +5,8 @@
     /* DOM: unit tests import browser modules (e.g. src/lib/postWithProgress.ts). */
     "lib": ["ES2024", "DOM"],
     "module": "esnext",
-    "types": ["node"],
+    /* vitest/browser: declares expect.element for the component tests. */
+    "types": ["node", "vitest/browser"],
     "skipLibCheck": true,
 
     /* Bundler mode */
