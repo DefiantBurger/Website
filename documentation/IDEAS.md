@@ -58,10 +58,6 @@ A weekly scheduled `plan` that keeps one issue open while live infrastructure di
 - Read access to state is read access to the tunnel secret ([Secrets](./INFRASTRUCTURE.md#secrets)), so this identity can leak it, but can't change anything. Rotating the secret recovers.
 - With state access, CI could also render the startup script and shellcheck the `.tftpl` files, which only `just test-infra` does today.
 
-### Write-path health checks
-
-Deploy and swap health checks only read (`/api/health/` and the home page), so a release or `flaskapp` sandbox change that breaks writes or the uptime fetch passes them. Exercise those too: a throwaway file-share upload and download, and `/api/site-info/` returning uptime, either in `personalwebsite-deploy`'s check or in a fuller CI workflow after *Deploy*. A message-board post would show up on the board, so it needs a test-only path or stays a manual check.
-
 ### Email Routing in Terraform
 
 Email Routing is configured in the dashboard today ([Infrastructure](./INFRASTRUCTURE.md#resources)), so a zone rebuild loses it. Import `cloudflare_email_routing_settings` and `cloudflare_email_routing_dns` (both by zone ID) with `import` blocks. The repo is public, so rule destination addresses either go in a tfvars variable or stay in the dashboard.
