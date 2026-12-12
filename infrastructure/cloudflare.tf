@@ -146,19 +146,6 @@ resource "cloudflare_zone_setting" "hsts" {
   }
 }
 
-# These settings always exist on a zone, so importing them lets plan diff
-# against the live values. Safe to delete once an apply has run.
-import {
-  for_each = local.zone_settings
-  to       = cloudflare_zone_setting.website[each.key]
-  id       = "${var.cloudflare_zone_id}/${each.key}"
-}
-
-import {
-  to = cloudflare_zone_setting.hsts
-  id = "${var.cloudflare_zone_id}/security_header"
-}
-
 # Cloudflare is the registrar, so it publishes the DS record itself.
 resource "cloudflare_zone_dnssec" "website" {
   zone_id = var.cloudflare_zone_id
