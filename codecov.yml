@@ -1,0 +1,10 @@
+# Backend and frontend upload separately, as flags with their own badges in README.md.
+flag_management:
+  default_rules:
+    # A job that skips its upload (e.g. failing tests) keeps the flag's last coverage.
+    carryforward: true
+  individual_flags:
+    - name: backend
+      paths: [backend/]
+    - name: frontend
+      paths: [frontend/]

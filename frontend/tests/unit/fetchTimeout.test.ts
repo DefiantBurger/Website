@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, describe, test } from 'node:test';
+import { afterEach, describe, test } from 'vitest';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { fetchWithTimeout, NETWORK_MESSAGE, TIMEOUT_MESSAGE } from '../../src/lib/fetchTimeout.ts';

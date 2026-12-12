@@ -1,4 +1,4 @@
-// Shell commands as pure functions over a ShellHost, so node:test can run
+// Shell commands as pure functions over a ShellHost, so unit tests can run
 // them against a fake host. A command throws to report an error.
 import {
   browserFacts,

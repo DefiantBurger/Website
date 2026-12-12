@@ -8,7 +8,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { after, before, describe, test } from 'node:test';
+import { afterAll, beforeAll, describe, test } from 'vitest';
 
 import { deriveKey, encryptFile } from '../../src/lib/fileshare/crypto.ts';
 
@@ -26,7 +26,7 @@ function which(tool: string): string | null {
 const [curl, openssl] = [which('curl'), which('openssl')];
 // dash is the strictest common /bin/sh, so it catches bashisms.
 const shell = which('dash') ?? 'sh';
-const skip = curl && openssl ? false : 'needs curl and openssl';
+const hasTools = Boolean(curl && openssl);
 
 interface Stored {
   record: Record<string, string | number>;
@@ -66,7 +66,8 @@ function mockApi(token: string, files: Stored[]): Server {
   });
 }
 
-describe('fileshare.sh', { skip }, () => {
+// Needs curl and openssl.
+describe.skipIf(!hasTools)('fileshare.sh', () => {
   const contents = new Map<string, Buffer>([
     ['empty.txt', Buffer.alloc(0)],
     ['résumé 日本.pdf', randomBytes(1000)],
@@ -80,7 +81,7 @@ describe('fileshare.sh', { skip }, () => {
   let work: string;
   let shims: string;
 
-  before(async () => {
+  beforeAll(async () => {
     const key = await deriveKey(ACCESS_KEY);
     token = key.token;
     const files: Stored[] = [];
@@ -116,7 +117,7 @@ describe('fileshare.sh', { skip }, () => {
     }
   });
 
-  after(async () => {
+  afterAll(async () => {
     server?.close();
     if (work) {
       await rm(work, { recursive: true, force: true });

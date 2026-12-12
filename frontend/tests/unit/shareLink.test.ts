@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { describe, test } from 'node:test';
+import { describe, test } from 'vitest';
 
 import {
   MAX_PLAN_BYTES,

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { cspHashes } from './plugins/cspHashes.ts';
 import { ogImages } from './plugins/ogImages.ts';
@@ -44,4 +44,13 @@ export default defineConfig({
     cspHashes(NGINX_CONF),
     precompress(),
   ],
+  test: {
+    include: ['tests/unit/**/*.test.ts'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,svelte}', 'plugins/**/*.ts'],
+      // lcov is what CI uploads to Codecov.
+      reporter: ['text-summary', 'lcov'],
+    },
+  },
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describe, test } from 'node:test';
+import { describe, test } from 'vitest';
 
 import { parseProject } from '../../plugins/projects.ts';
 import { renderProjectMarkdown } from '../../plugins/renderMarkdown.ts';

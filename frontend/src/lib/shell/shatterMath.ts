@@ -1,4 +1,4 @@
-// Geometry and physics for the `sudo` shatter effect. Pure, so node:test can run it;
+// Geometry and physics for the `sudo` shatter effect. Pure, so unit tests can run it;
 // shatter.ts does the DOM side.
 
 export type Point = { x: number; y: number };

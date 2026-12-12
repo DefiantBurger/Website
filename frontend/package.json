@@ -11,7 +11,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
     "a11y": "node tests/a11y.ts",
     "lighthouse": "node scripts/lighthouse.ts",
-    "test": "node --import ./tests/unit/resolve-ts.ts --test 'tests/unit/*.test.ts'",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "smoke": "node tests/smoke.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -23,6 +24,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^24.19.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "4.14.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
@@ -47,6 +49,7 @@
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "vite": "^8.3.7",
+    "vitest": "^5.1.2",
     "yaml": "2.9.1"
   },
   "dependencies": {

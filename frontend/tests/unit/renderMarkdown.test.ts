@@ -2,7 +2,7 @@
 // sanitizer is the XSS boundary. These pin down what must never get through.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { describe, test } from 'node:test';
+import { describe, test } from 'vitest';
 
 import { renderProjectMarkdown } from '../../plugins/renderMarkdown.ts';
 

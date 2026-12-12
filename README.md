@@ -2,7 +2,8 @@
 
 [![Better Stack Badge](https://incidents.betterstack.com/status-badges/v3/monitor/31qxn.svg)](https://status.josephcicalese.com/)
 [![Test](https://github.com/DefiantBurger/Website/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/DefiantBurger/Website/actions/workflows/test.yaml)
-[![codecov](https://codecov.io/gh/DefiantBurger/Website/branch/main/graph/badge.svg)](https://codecov.io/gh/DefiantBurger/Website)
+[![Backend coverage](https://img.shields.io/codecov/c/github/DefiantBurger/Website/main?flag=backend&label=backend%20coverage&logo=codecov)](https://app.codecov.io/gh/DefiantBurger/Website?flags%5B0%5D=backend)
+[![Frontend coverage](https://img.shields.io/codecov/c/github/DefiantBurger/Website/main?flag=frontend&label=frontend%20coverage&logo=codecov)](https://app.codecov.io/gh/DefiantBurger/Website?flags%5B0%5D=frontend)
 
 Svelte + Vite frontend, Flask API backend, on a single GCP VM (provisioned by Terraform) behind a Cloudflare Tunnel. GitHub Actions tests PRs and pushes to `main`, and deploys `main` when run by hand. Hosts project write-ups (Markdown rendered at build time) and interactive utilities.
 

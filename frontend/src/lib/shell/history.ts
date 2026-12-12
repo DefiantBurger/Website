@@ -1,4 +1,4 @@
-// Command history with arrow-key recall. Plain TS (not a rune file) so node:test can run it.
+// Command history with arrow-key recall. Plain TS, so unit tests can run it without a component.
 
 export class ShellHistory {
   readonly entries: string[] = [];
