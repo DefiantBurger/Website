@@ -11,11 +11,11 @@ const STATUS_MESSAGES: Record<number, string> = {
 
 /** A non-2xx response; `message` is the backend's `{ error }` text when it sent one. */
 export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
