@@ -8,7 +8,7 @@
 //   TEST_BASE_URL=https://... pnpm smoke
 import assert from 'node:assert/strict';
 
-import type { Browser, BrowserContextOptions, Page } from 'playwright-core';
+import type { Browser, BrowserContextOptions, Page } from 'playwright';
 
 import { BASE_URL, MISSING_PATHS, assertServerUp, launchBrowser, routePaths } from './browser.ts';
 

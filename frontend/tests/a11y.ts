@@ -10,7 +10,7 @@
 import { createRequire } from 'node:module';
 
 import type { AxeResults, ContextObject, RunOptions } from 'axe-core';
-import type { Browser } from 'playwright-core';
+import type { Browser } from 'playwright';
 
 import { BASE_URL, assertServerUp, launchBrowser, routePaths } from './browser.ts';
 

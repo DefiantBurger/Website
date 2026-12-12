@@ -1,6 +1,6 @@
 // Shared setup for the browser scripts (a11y.ts, smoke.ts): both drive Chrome
-// through playwright-core against an already-running dev server.
-import { chromium, type Browser, type BrowserContext } from 'playwright-core';
+// through Playwright against an already-running dev server.
+import { chromium, type Browser, type BrowserContext } from 'playwright';
 
 import { staticRoutePaths } from '../src/lib/routeDefinitions.ts';
 
@@ -20,7 +20,7 @@ export async function launchBrowser(): Promise<Browser> {
     return await chromium.launch();
   } catch {
     console.error(
-      'No browser found. Install Google Chrome, or run: pnpm exec playwright-core install chromium',
+      'No browser found. Install Google Chrome, or run: pnpm exec playwright install chromium',
     );
     process.exit(2);
   }

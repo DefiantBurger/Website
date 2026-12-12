@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { playwright } from '@vitest/browser-playwright';
 import { cspHashes } from './plugins/cspHashes.ts';
 import { ogImages } from './plugins/ogImages.ts';
 import { precompress } from './plugins/precompress.ts';
@@ -28,14 +29,16 @@ function buildSha(): string {
 // and these servers do it locally. PORT is the backend's port, as in scripts/dev.sh.
 const apiProxy = { '/api': `http://localhost:${process.env.PORT ?? 5000}` };
 
+const define = {
+  __BUILD_SHA__: JSON.stringify(buildSha()),
+  __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+};
+
 // https://vite.dev/config/
 export default defineConfig({
   server: { proxy: apiProxy },
   preview: { proxy: apiProxy },
-  define: {
-    __BUILD_SHA__: JSON.stringify(buildSha()),
-    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
-  },
+  define,
   plugins: [
     svelte(),
     projectsPlugin(PROJECTS_DIR),
@@ -45,7 +48,26 @@ export default defineConfig({
     precompress(),
   ],
   test: {
-    include: ['tests/unit/**/*.test.ts'],
+    projects: [
+      { test: { name: 'unit', include: ['tests/unit/**/*.test.ts'] } },
+      {
+        // The HTML and asset plugins would rewrite Vitest's own test page.
+        extends: false,
+        define,
+        plugins: [svelte(), projectsPlugin(PROJECTS_DIR)],
+        test: {
+          name: 'component',
+          include: ['tests/component/**/*.test.ts'],
+          browser: {
+            enabled: true,
+            headless: true,
+            // The installed Chrome, as the smoke test uses; CI runners come with it.
+            provider: playwright({ launchOptions: { channel: 'chrome' } }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,svelte}', 'plugins/**/*.ts'],

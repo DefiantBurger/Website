@@ -90,7 +90,7 @@ This split keeps backend logic simple while still enabling complex interaction i
 - Shared fetch helpers and UI components used by every page
 - Build-time generation of per-route HTML, `sitemap.xml`, and JSON-LD structured data from the route table
 - Build-time Markdown rendering for project write-ups (see [Project Content System](#user-content-project-content-system))
-- Unit tests on Vitest, plus a browser smoke test and an axe-core accessibility scan of every route, all run in CI
+- Unit tests and in-browser component tests on Vitest, plus a browser smoke test and an axe-core accessibility scan of every route, all run in CI
 
 #### Frontend Responsibilities
 
