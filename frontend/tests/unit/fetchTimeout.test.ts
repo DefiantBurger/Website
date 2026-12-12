@@ -9,9 +9,9 @@ let lastSignal: AbortSignal | undefined;
 
 /** Stub `fetch` to resolve after `delayMs` (or never), rejecting like the real one on abort. */
 function stubFetch(delayMs: number | null, failWith?: Error): void {
-  globalThis.fetch = (_url, init) => {
+  globalThis.fetch = (_url: RequestInfo | URL, init?: RequestInit) => {
     lastSignal = init?.signal ?? undefined;
-    return new Promise((resolve, reject) => {
+    return new Promise<Response>((resolve, reject) => {
       const signal = init?.signal;
       if (signal?.aborted) {
         reject(signal.reason);
