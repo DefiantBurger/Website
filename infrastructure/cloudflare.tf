@@ -112,6 +112,53 @@ resource "cloudflare_zone_setting" "pseudo_ipv4" {
   value      = "add_header"
 }
 
+locals {
+  zone_settings = {
+    always_use_https         = "on"
+    automatic_https_rewrites = "on"
+    min_tls_version          = "1.2"
+    tls_1_3                  = "on"
+  }
+}
+
+# Edge-side versions of Nginx's HTTPS redirect and HSTS header. Nginx keeps both
+# so the site stays HTTPS-only if these are ever lost.
+resource "cloudflare_zone_setting" "website" {
+  for_each = local.zone_settings
+
+  zone_id    = var.cloudflare_zone_id
+  setting_id = each.key
+  value      = each.value
+}
+
+# Separate because its value is an object. Matches Nginx's header.
+resource "cloudflare_zone_setting" "hsts" {
+  zone_id    = var.cloudflare_zone_id
+  setting_id = "security_header"
+  value = {
+    strict_transport_security = {
+      enabled            = true
+      max_age            = 31536000
+      include_subdomains = true
+      preload            = false
+      nosniff            = false
+    }
+  }
+}
+
+# These settings always exist on a zone, so importing them lets plan diff
+# against the live values. Safe to delete once an apply has run.
+import {
+  for_each = local.zone_settings
+  to       = cloudflare_zone_setting.website[each.key]
+  id       = "${var.cloudflare_zone_id}/${each.key}"
+}
+
+import {
+  to = cloudflare_zone_setting.hsts
+  id = "${var.cloudflare_zone_id}/security_header"
+}
+
 # Cloudflare is the registrar, so it publishes the DS record itself.
 resource "cloudflare_zone_dnssec" "website" {
   zone_id = var.cloudflare_zone_id

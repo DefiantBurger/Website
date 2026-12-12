@@ -58,43 +58,6 @@ A weekly scheduled `plan` that keeps one issue open while live infrastructure di
 
 Email Routing is configured in the dashboard today ([Infrastructure](./INFRASTRUCTURE.md#resources)), so a zone rebuild loses it. Import `cloudflare_email_routing_settings` and `cloudflare_email_routing_dns` (both by zone ID) with `import` blocks. The repo is public, so rule destination addresses either go in a tfvars variable or stay in the dashboard.
 
-### Cloudflare zone settings in Terraform
-
-Always Use HTTPS, minimum TLS version, TLS 1.3, edge HSTS, and Bot Fight Mode are dashboard state (if set at all), so a zone rebuild loses them silently. Codify them in `infrastructure/cloudflare.tf`:
-
-```hcl
-resource "cloudflare_zone_setting" "website" {
-  for_each = {
-    always_use_https         = "on"
-    automatic_https_rewrites = "on"
-    min_tls_version          = "1.2"
-    tls_1_3                  = "on"
-    brotli                   = "on"
-  }
-
-  zone_id    = var.cloudflare_zone_id
-  setting_id = each.key
-  value      = each.value
-}
-
-# Separate because its value is an object, not a string.
-resource "cloudflare_zone_setting" "hsts" {
-  zone_id    = var.cloudflare_zone_id
-  setting_id = "security_header"
-  value = {
-    strict_transport_security = {
-      enabled            = true
-      max_age            = 31536000
-      include_subdomains = true
-      preload            = false
-    }
-  }
-}
-```
-
-- Check the dashboard values first (SSL/TLS → Edge Certificates, Speed → Optimization) and write the same ones, so the first `apply` changes nothing unintended; `plan` can't show that diff because the resource is new. Bot Fight Mode is a separate resource, `cloudflare_bot_management` with `fight_mode = true`, and is optional.
-- Keep the Nginx `CF-Visitor` redirect and HSTS header: they're redundant once the edge settings are on, but they still work if the zone settings are ever lost.
-
 ### Edge cache for JSON assets
 
 Cloudflare doesn't cache `.json` by default, so each browser's first scheduler visit fetches the catalog (`assets/course_data-<hash>.json`, ~250 KB precompressed) through the tunnel. A Cache Rule for `/assets/*` (a `cloudflare_ruleset` with phase `http_request_cache_settings`; the API token needs Zone → Cache Rules → Edit) would let the edge serve it. The gain is small.
