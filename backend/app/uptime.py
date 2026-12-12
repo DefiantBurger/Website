@@ -87,9 +87,12 @@ def compute_uptime(payload: dict, now: datetime) -> dict | None:
 class UptimeCache:
 	"""Caches the computed uptime; only one request at a time ever waits on Better Stack."""
 
-	def __init__(self, fetch=_fetch_status_page, clock=time.monotonic):
+	def __init__(
+		self, fetch=_fetch_status_page, clock=time.monotonic, now=lambda: datetime.now(UTC)
+	):
 		self._fetch = fetch
 		self._clock = clock
+		self._now = now
 		self._refresh_lock = threading.Lock()
 		self._value: dict | None = None
 		self._expires_at = float('-inf')
@@ -109,7 +112,7 @@ class UptimeCache:
 
 	def _refresh(self) -> None:
 		try:
-			value = compute_uptime(self._fetch(), datetime.now(UTC))
+			value = compute_uptime(self._fetch(), self._now())
 		# Broad on purpose: compute_uptime trusts the undocumented payload's shape, so any
 		# change to it (or a network error) lands here and the footer just hides the number.
 		except Exception:

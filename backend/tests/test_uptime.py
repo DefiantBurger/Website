@@ -84,7 +84,9 @@ def test_no_usable_data_returns_none(payload):
 def test_cache_fetches_once_within_ttl():
 	calls = []
 	clock = FakeClock()
-	cache = UptimeCache(fetch=lambda: calls.append(1) or _payload([_day(0)]), clock=clock)
+	cache = UptimeCache(
+		fetch=lambda: calls.append(1) or _payload([_day(0)]), clock=clock, now=lambda: NOW
+	)
 
 	assert cache.get() == {'percent': 100.0, 'days': 1}
 	clock.now = SUCCESS_TTL_SECONDS - 1
@@ -106,8 +108,9 @@ def test_failure_keeps_last_good_value_and_retries_sooner():
 			raise response
 		return response
 
-	cache = UptimeCache(fetch=fetch, clock=clock)
+	cache = UptimeCache(fetch=fetch, clock=clock, now=lambda: NOW)
 	good = cache.get()
+	assert good is not None
 
 	clock.now = SUCCESS_TTL_SECONDS
 	assert cache.get() == good
@@ -125,7 +128,7 @@ def test_failure_before_any_success_returns_none():
 
 
 def test_site_info_endpoint(app, client):
-	app.extensions['uptime'] = UptimeCache(fetch=lambda: _payload([_day(0)]))
+	app.extensions['uptime'] = UptimeCache(fetch=lambda: _payload([_day(0)]), now=lambda: NOW)
 	res = client.get('/api/site-info/')
 	assert res.status_code == 200
 	assert res.get_json() == {'uptime': {'percent': 100.0, 'days': 1}}
