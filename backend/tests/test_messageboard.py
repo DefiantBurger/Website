@@ -206,3 +206,12 @@ def test_post_chunked_size_boundary(client, size, status):
 	message = b'{"text": "hi"}'
 	res = _post_chunked(client, message.ljust(size))
 	assert res.status_code == status
+
+
+def test_rate_limiter_drops_idle_ips_once_the_map_grows():
+	limiter = RateLimiter(window_seconds=10.0, max_requests=3)
+	for i in range(501):
+		limiter.check_and_record(f'10.0.{i // 256}.{i % 256}', now=0.0)
+	assert len(limiter._requests) == 501
+	limiter.check_and_record('192.168.1.1', now=11.0)
+	assert list(limiter._requests) == [rate_limit_key('192.168.1.1')]

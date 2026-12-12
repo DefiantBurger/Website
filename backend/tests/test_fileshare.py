@@ -268,3 +268,26 @@ def test_expiry_sweeper_removes_expired_files_without_requests(app):
 	finally:
 		stop.set()
 	assert not payload.exists()
+
+
+def test_expiry_sweeper_survives_a_failed_sweep(app):
+	store = app.extensions['fileshare']
+	recovered = threading.Event()
+	failures = iter([RuntimeError('disk on fire')])
+
+	def sweep():
+		if (error := next(failures, None)) is not None:
+			raise error
+		recovered.set()
+
+	with (
+		patch.object(store, 'sweep', side_effect=sweep),
+		patch.object(app.logger, 'exception') as log_exception,
+		patch('app.fileshare.SWEEP_INTERVAL_SECONDS', 0.01),
+	):
+		stop = start_expiry_sweeper(app)
+		try:
+			assert recovered.wait(2)
+		finally:
+			stop.set()
+	log_exception.assert_called_once_with('File share sweep failed')

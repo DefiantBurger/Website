@@ -167,3 +167,9 @@ def test_fileshare_download_error_releases_slot(client):
 		assert _access(client, file_id).status_code == 404
 		assert slots.acquire(blocking=False)
 		slots.release()
+
+
+def test_about_you_keeps_cloudflare_header_that_is_not_utf8(client):
+	# A lone latin-1 \xe9 byte isn't valid UTF-8, so the raw value is kept.
+	res = client.get('/api/about-you/request-context/', headers={'CF-IPCity': 'Caf\xe9'})
+	assert res.get_json()['geolocation']['city'] == 'Caf\xe9'
