@@ -37,6 +37,8 @@ export type ShellHost = {
   /** A write-up's searchable text, one block (paragraph, heading, list item) per line. */
   pageLines: (slug: string) => Promise<string[]>;
   visitor: () => Promise<Visitor>;
+  /** The `traceroute` report for the current page: the path its requests took. */
+  traceroute: () => Promise<string[]>;
   /** Starts the `sudo` shatter effect (which clears and closes the shell when it ends); returns right away. */
   shatter: () => void;
 };
@@ -175,6 +177,11 @@ export const commands: Record<string, Command> = {
       });
       return [...lines, `See ${pathFor('aboutYou')} for everything.`];
     },
+  },
+  traceroute: {
+    usage: 'traceroute',
+    description: 'How this page got here',
+    run: (_arg, host) => host.traceroute(),
   },
   theme: {
     usage: 'theme [light|dark]',

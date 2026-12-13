@@ -5,6 +5,7 @@
   import Nav from './lib/components/Nav.svelte';
   import PageMeta from './lib/components/PageMeta.svelte';
   import Shell from './lib/components/Shell.svelte';
+  import { requestTrace } from './lib/requestTrace/panel.svelte';
   import { initRouter, router } from './lib/router.svelte';
   import { notFoundRoute, routes } from './lib/routes';
   import { shell } from './lib/shell/shell.svelte';
@@ -66,6 +67,12 @@
   {/key}
 </main>
 <Footer />
+<!-- Loaded on first open: most visitors never open it. -->
+{#if requestTrace.isOpen}
+  {#await import('./lib/components/RequestTrace.svelte') then { default: RequestTrace }}
+    <RequestTrace />
+  {/await}
+{/if}
 <Shell />
 <div class="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div>
 

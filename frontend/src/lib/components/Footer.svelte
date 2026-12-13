@@ -3,6 +3,7 @@
 
   import { apiJson } from '../api';
   import { commitInfo, formatUptime, type Uptime } from '../footer';
+  import { requestTrace } from '../requestTrace/panel.svelte';
   import { REPO_URL, STATUS_PAGE_URL } from '../site';
   import ExternalLink from './ExternalLink.svelte';
 
@@ -29,6 +30,16 @@
         {commit.short}
       {/if}
       · {__BUILD_DATE__}
+    </li>
+    <li>
+      <button
+        id="request-trace-toggle"
+        type="button"
+        class="trace-toggle"
+        aria-expanded={requestTrace.isOpen}
+        aria-controls="request-trace"
+        onclick={() => requestTrace.toggle()}>how this page got here</button
+      >
     </li>
     <li class="uptime">
       <!-- Without a number, a plain link keeps the status page reachable. -->
@@ -74,6 +85,26 @@
 
   .label {
     color: var(--color-text-muted);
+  }
+
+  /* Styled as the footer's other links, since it sits among them. */
+  .trace-toggle {
+    padding: 0;
+    border: 0;
+    border-bottom: 1px dashed var(--color-text-primary);
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+  }
+
+  .trace-toggle:hover {
+    background: none;
+    box-shadow: none;
+    border-bottom-style: solid;
+  }
+
+  .trace-toggle[aria-expanded='true'] {
+    border-bottom-style: solid;
   }
 
   @media (max-width: 768px) {

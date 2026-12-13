@@ -28,13 +28,9 @@ Show which requirements of a chosen major (or certificate) a plan satisfies, bes
 
 ## Site-wide
 
-### "How this page got here" overlay
-
-A toggle in the footer that annotates the current page with the path its requests took (Cloudflare edge, tunnel, nginx, Flask, VM), with real timings: Flask and nginx add `Server-Timing` headers, which the browser exposes through the Resource Timing API, and Cloudflare's `CF-Ray` gives the edge location. It turns [Architecture](./ARCHITECTURE.md) into something visitors can see. Static assets never reach Flask, so the overlay should show the difference between an asset and an `/api/` call.
-
 ### About page split: About Me, About You, About This
 
-Redesign `/about` around the main "About Me" content, linking off to About You (exists) and a new About This page on how the site is built and run. About This carries what the footer can't fit: the stack, a short architecture tour (linking the "How this page got here" overlay), and the real monthly GCP bill. The footer keeps the build and uptime it already shows from `/api/site-info/`.
+Redesign `/about` around the main "About Me" content, linking off to About You (exists) and a new About This page on how the site is built and run. About This carries what the footer can't fit: the stack, a short architecture tour (linking the footer's "How this page got here" panel), and the real monthly GCP bill. The footer keeps the build and uptime it already shows from `/api/site-info/`.
 
 The bill comes from the BigQuery billing export (data starts 2026-12-09), which the VM can't read without a new service-account role. Either grant that and cache the month's total in `/api/site-info/` like uptime, or have a scheduled job outside the VM publish the total. Keep the billing account ID and the other project on the billing account out of whatever's published.
 

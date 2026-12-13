@@ -90,6 +90,7 @@ function fakeHost(cwd: string, theme: 'light' | 'dark' = 'light') {
     visitorData: { context, browser, visit },
     visitor: async () => host.visitorData,
     shatter: () => calls.push('shatter'),
+    traceroute: async () => ['traceroute to /'],
   };
   return host;
 }

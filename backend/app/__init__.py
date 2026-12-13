@@ -1,6 +1,7 @@
 import os
+import time
 
-from flask import Flask, current_app, jsonify, request
+from flask import Flask, current_app, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from . import fileshare, messageboard, uptime
@@ -36,6 +37,20 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
 	@app.errorhandler(HTTPException)
 	def http_error(e: HTTPException):
 		return jsonify({'error': e.name}), e.code
+
+	# Read by the footer's "How this page got here" panel; Nginx adds its own metrics alongside.
+	@app.before_request
+	def start_timer():
+		g.request_started = time.perf_counter()
+
+	@app.after_request
+	def add_server_timing(response):
+		started = g.get('request_started')
+		if started is not None:
+			response.headers.add(
+				'Server-Timing', f'app;dur={(time.perf_counter() - started) * 1000:.1f}'
+			)
+		return response
 
 	fileshare.init_app(app)
 	messageboard.init_app(app)

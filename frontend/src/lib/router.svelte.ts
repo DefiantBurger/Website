@@ -29,6 +29,8 @@ class RouterState {
   path = $state('/');
   route = $state.raw<Route | null>(null);
   params = $state.raw<Record<string, string>>({});
+  /** performance.now() when the current page started: 0 for the page the tab loaded with. */
+  navigatedAt = 0;
 }
 
 export const router = new RouterState();
@@ -46,6 +48,8 @@ function applyRoute(pathname: string) {
     }
   }
 
+  // Set before `path`, so effects that track the path read the new value.
+  router.navigatedAt = isInitialized ? performance.now() : 0;
   router.path = pathname;
   router.route = route;
   router.params = params;

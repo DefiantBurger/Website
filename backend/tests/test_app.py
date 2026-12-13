@@ -80,3 +80,9 @@ def test_flask_body_limit_fits_under_nginx_upload_limit(app):
 	mebibytes = int(re.search(r'client_max_body_size (\d+)M;', block).group(1))
 	largest_upload = _ciphertext_size(MAX_FILE_BYTES)
 	assert largest_upload < app.config['MAX_CONTENT_LENGTH'] < mebibytes * 1024 * 1024
+
+
+@pytest.mark.parametrize('path', ['/api/health/', '/api/no-such-route/'])
+def test_responses_carry_app_server_timing(client, path):
+	header = client.get(path).headers.get('Server-Timing', '')
+	assert re.fullmatch(r'app;dur=\d+\.\d', header)

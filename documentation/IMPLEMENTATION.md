@@ -7,7 +7,7 @@ How the code is organized. Running and testing it is in [Development](./DEVELOPM
 | File | Role |
 | --- | --- |
 | `main.py` | Builds the app and starts the dev server or Waitress based on `PERSONALWEBSITE_ENV`. In production Waitress trusts only Nginx's `X-Forwarded-For`/`-Proto`, so `request.remote_addr` is the visitor's IP; `main.py` also logs each request (Waitress has no access log) and starts the file-share expiry sweeper. |
-| `app/__init__.py` | `create_app()`: requires `SECRET_KEY`, caps request bodies at `MAX_FILE_BYTES` + 1 MiB (~81 MB), registers the `views` blueprint, and returns every HTTP error, 500s included, as JSON `{"error": ...}`. |
+| `app/__init__.py` | `create_app()`: requires `SECRET_KEY`, caps request bodies at `MAX_FILE_BYTES` + 1 MiB (~81 MB), registers the `views` blueprint, returns every HTTP error, 500s included, as JSON `{"error": ...}`, and times each request into a `Server-Timing: app` header ([request trace](#request-trace)). |
 | `app/views.py` | All routes and the Cloudflare location-header helpers. Turns any `ApiError` into a JSON `{error}` response. |
 | `app/errors.py` | `ApiError(message, status_code)`, the base for `FileShareError` and `MessageBoardError`. |
 | `app/fileshare.py` | File-share storage, expiry, and eviction (the browser encrypts; see [Utilities](./UTILITIES.md#file-share)). |
@@ -39,7 +39,7 @@ On client-side navigation, `App.svelte` moves focus to `<main id="main">` (unles
 A terminal panel docked to the bottom of every page, opened with `` ` `` or `/` (outside text fields) or the nav's `>_` button, and closed with `Esc`, `exit`, or the button. `help` lists the commands. It isn't modal: `cd` navigates the page underneath through the router while the shell stays open, and closing returns focus to whatever opened it.
 
 - `lib/shell/filesystem.ts` builds the virtual filesystem from `routeDefinitions` plus the published projects, one entry per page, so new pages show up on their own.
-- `lib/shell/commands.ts` holds the commands as pure functions over a `ShellHost`, unit-tested with a fake host. `grep` and `whoami` get their data through the host. `grep` searches only the project write-ups, since the static pages' text lives in Svelte components, not in data.
+- `lib/shell/commands.ts` holds the commands as pure functions over a `ShellHost`, unit-tested with a fake host. `grep`, `whoami`, and `traceroute` (the [request trace](#request-trace) as text) get their data through the host. `grep` searches only the project write-ups, since the static pages' text lives in Svelte components, not in data.
 - `sudo` (with or without a command) is an easter egg left out of `help` on purpose: the whole page, shell included, breaks and falls off the screen, then shows a fake segfault until any key or click, and the shell is cleared and closed. `lib/shell/shatterMath.ts` is the pure geometry and physics (unit-tested); `lib/shell/shatter.ts` runs the effect, and its comments explain how it stays fast on long pages.
 - `lib/shell/shell.svelte.ts` keeps the state (open, scrollback, history; they survive closing the panel) and builds the real host. `lib/components/Shell.svelte` is the panel and the global hotkey.
 
@@ -53,7 +53,7 @@ A terminal panel docked to the bottom of every page, opened with `` ` `` or `/` 
 ### Shared Code
 
 - `lib/components/Nav.svelte`: navigation, the shell button, and the theme toggle. Below 768px the links and theme toggle move into a `[menu]` dropdown drawn over the page, so the sticky bar stays one row.
-- `lib/components/Footer.svelte`: build commit and date (`__BUILD_SHA__`/`__BUILD_DATE__`, from `define` in `vite.config.ts`; CI's `GITHUB_SHA`, else `git rev-parse HEAD`), and uptime from `/api/site-info/`, which links to the status page (a plain "status" link if uptime is unavailable) with a hover noting the status page averages up to 90 days.
+- `lib/components/Footer.svelte`: build commit and date (`__BUILD_SHA__`/`__BUILD_DATE__`, from `define` in `vite.config.ts`; CI's `GITHUB_SHA`, else `git rev-parse HEAD`), uptime from `/api/site-info/`, which links to the status page (a plain "status" link if uptime is unavailable) with a hover noting the status page averages up to 90 days, and the [request trace](#request-trace) toggle.
 - `lib/theme.svelte.ts`: the current theme (persisted in `localStorage`, applied via `data-theme`). An inline script in `index.html` applies a saved dark theme before the first paint, so it doesn't flash light while the bundle loads.
 - `lib/components/PageHeader.svelte`: page title, optional description, and an `actions` snippet.
 - `lib/components/Panel.svelte`: a titled `.terminal-box` section (or `<form>` via `element`); `compact` makes a smaller nested panel with an `h3`.
@@ -61,6 +61,15 @@ A terminal panel docked to the bottom of every page, opened with `` ` `` or `/` 
 - `lib/components/ExternalLink.svelte`: a link that opens in a new tab with a consistent `rel` and a screen-reader "(opens in new tab)" note. Use it for every `target="_blank"` link.
 - `lib/components/StatusMessage.svelte`: loading/error/success messages. It's a live region that fills in ~100 ms after mounting, because screen readers ignore content a live region is inserted with. `FormMessages.svelte` shows a form's error and success messages together.
 - `lib/asyncTask.svelte.ts`: `AsyncTask`, the `busy`/`error`/`success` state for one async action. `run(fn)` clears messages, ignores calls while running, and turns a throw into `error`. Pass `{ busy: true }` for pages that load on mount.
+
+### Request Trace
+
+The footer's "how this page got here" button opens a card in the bottom-right corner (above the shell when both are open): the path requests take (you → Cloudflare's edge → tunnel → Nginx → Flask), then one row per page load and API call since the current page mounted, with its time and where it was served from (expand a row for the time split), a count of files by source, and requests to other sites grouped by host (count and time range; their timing has no split without `Timing-Allow-Origin`). Its open state is kept in `localStorage`, and the card's code loads on first open.
+
+- The data is the browser's Navigation and Resource Timing entries plus `Server-Timing` headers: Flask's `app` and Nginx's `nginx`, `served`, and `edge` ([Nginx](./INFRASTRUCTURE.md#runtime-on-the-vm)). Cloudflare's own headers (`CF-Ray`, `CF-Cache-Status`) aren't readable from Resource Timing, which is why Nginx echoes the ray.
+- Cloudflare caches `served` along with an asset, so a `served` time over 30 s old means the visitor got Cloudflare's copy; the document's `served` time (HTML is never cached) corrects for a skewed visitor clock. `transferSize` 0 with a body means the browser's own cache. Cloudflare and the tunnel can't be timed apart, so they're one segment.
+- `lib/requestTrace/trace.ts` is the logic (unit-tested, apart from `currentTraces`, which reads the browser's entries), `colos.ts` names common edge locations, and `panel.svelte.ts` holds the open state. `router.navigatedAt` marks when the current page started.
+- Under `just dev`, `plugins/devServerTiming.ts` adds Nginx's metrics with demo values (edge `ORD`; prebundled dependencies play Cloudflare-cached files), so the card shows what it will in production, marked "demo". Timings are real.
 
 ### API Clients
 

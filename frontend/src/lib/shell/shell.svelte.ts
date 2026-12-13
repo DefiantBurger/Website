@@ -45,6 +45,11 @@ class ShellState {
         browser: readBrowser(),
         visit: getInteractionSnapshot(),
       }),
+      // Loaded on use, like the footer's panel that shares it.
+      traceroute: async () => {
+        const { currentTraces, traceText } = await import('../requestTrace/trace');
+        return traceText(currentTraces(), router.navigatedAt, router.path);
+      },
       shatter: () =>
         void shatter(() => {
           this.clear();

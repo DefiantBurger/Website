@@ -25,6 +25,20 @@ map $sent_http_content_type $html_expires {
 	default off;
 }
 
+# Server-Timing for the footer's "How this page got here" panel. dur is in ms, and
+# $request_time is seconds ("0.012"), so drop the dot and leading zeros.
+map $request_time $nginx_ms {
+	~^0\.0*(?<ms>\d+)$ $ms;
+	# Quoted: a regex with braces must be.
+	"~^(?<s>[1-9]\d*)\.(?<ms>\d{3})$" $s$ms;
+}
+
+# CF-Ray ends in the edge location (a6988c6f7d73eabc-ORD). Absent locally, so the metric is too.
+map $http_cf_ray $edge_timing {
+	"~^(?<ray>[0-9a-f]+-[A-Z]{3})$" ', edge;desc="$ray"';
+	default '';
+}
+
 # Only cloudflared on this VM connects here. Cloudflare terminates TLS for
 # visitors, and the tunnel encrypts traffic between Cloudflare and the VM.
 server {
@@ -73,6 +87,11 @@ server {
 	# style-src needs 'unsafe-inline' for Mermaid diagrams and Svelte transitions;
 	# img-src allows the About You map's tiles.
 	add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-rN8ZpAIr7UWr79govv3xMPEsfPajaGzYNYL7c5eslV8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+	# nginx: time to response headers, so it includes Flask for /api/ and is ~0 for files.
+	# served: when Nginx answered. Cloudflare caches this header with an asset, so an old
+	# timestamp shows the visitor got Cloudflare's copy.
+	add_header Server-Timing "nginx;dur=$nginx_ms, served;desc=\"$msec\"$edge_timing" always;
 
 	# Rate-limit the API only: a page load requests ~20 assets at once, which
 	# would trip the limit on a cold Cloudflare cache.

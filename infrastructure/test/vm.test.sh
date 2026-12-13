@@ -287,6 +287,9 @@ group_swap() {
 	check "installs the published release" 'logged "Now serving $GOOD"'
 	check "serves it through Nginx" '[[ "$(http_code /api/health/)" == 200 ]]'
 	check "sends the build's .gz for assets" '[[ "$(x "curl -s --compressed -H \"Via: 1.1 test\" http://127.0.0.1/assets/app.js")" == precompressed ]]'
+	local timing='curl -s -o /dev/null -w "%header{server-timing}" http://127.0.0.1'
+	check "Server-Timing names the edge from CF-Ray" '[[ "$(x "$timing/assets/app.js -H \"CF-Ray: a6988c6f7d73eabc-ORD\"")" =~ ^nginx\;dur=[0-9]+,\ served\;desc=\"[0-9]+\.[0-9]{3}\",\ edge\;desc=\"a6988c6f7d73eabc-ORD\"$ ]]'
+	check "Server-Timing leaves out the edge without CF-Ray" '[[ "$(x "$timing/api/health/")" =~ ^nginx\;dur=[0-9]+,\ served\;desc=\"[0-9.]+\"$ ]]'
 	check "joins the tunnel only after the app is up" '(( $(started_at cloudflared) > $(started_at flaskapp) && $(started_at flaskapp) > 0 ))'
 	check "marks itself ready with the release" '[[ "$(ready_attr)" == "$GOOD" ]]'
 
@@ -407,6 +410,8 @@ group_broken() {
 	check "message board post accepted" '[[ "$(x "curl -s -o /dev/null -w %{http_code} -H \"Content-Type: application/json\" -d \"{\\\"text\\\": \\\"hi\\\"}\" $api/messageboard/messages/")" == 201 ]]'
 	# Fetches status.josephcicalese.com: DNS and outbound HTTPS under RestrictAddressFamilies.
 	check "uptime fetched from the status page" 'x "curl -s $api/site-info/" | python3 -c "import json, sys; sys.exit(json.load(sys.stdin)[\"uptime\"] is None)"'
+	# Two headers, one from each: curl's %header{} would show only the first.
+	check "Server-Timing carries Flask's metric and Nginx's" '[[ "$(x "curl -s -D - -o /dev/null $api/health/" | grep -ciE "^server-timing: (app|nginx);dur=")" == 2 ]]'
 	check "no errors in flaskapp's log" '! x "journalctl -u flaskapp -o cat | grep -iE \"traceback|error|denied\""'
 	x 'systemd-analyze security flaskapp --no-pager | tail -1'
 }

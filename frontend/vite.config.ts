@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
 import { cspHashes } from './plugins/cspHashes.ts';
+import { devServerTiming } from './plugins/devServerTiming.ts';
 import { ogImages } from './plugins/ogImages.ts';
 import { precompress } from './plugins/precompress.ts';
 import { projectsPlugin, readPublishedProjects } from './plugins/projects.ts';
@@ -46,6 +47,7 @@ export default defineConfig({
     ogImages(() => readPublishedProjects(PROJECTS_DIR)),
     cspHashes(NGINX_CONF),
     precompress(),
+    devServerTiming(),
   ],
   test: {
     projects: [
