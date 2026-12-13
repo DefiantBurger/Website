@@ -1,1 +1,6 @@
 minimumReleaseAge: 4320 # 3 days in minutes
+
+# rehype-katex and remark-math pin katex ^0.16, which has an advisory fixed in 0.18.2.
+# Drop this once they accept 0.18.
+overrides:
+  katex: ^0.18.10

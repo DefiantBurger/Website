@@ -59,7 +59,7 @@ export function sortSemesters(keys: string[]): string[] {
 }
 
 /** The term `today` falls in: spring through May, summer through August, then fall. */
-export function currentTerm(today: Date): TermParts {
+function currentTerm(today: Date): TermParts {
   const month = today.getMonth();
   const term = month < 5 ? 'spring' : month < 8 ? 'summer' : 'fall';
   return { term, year: today.getFullYear() };

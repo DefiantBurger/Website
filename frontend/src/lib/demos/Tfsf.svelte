@@ -10,7 +10,7 @@
     type FieldPalette,
     type FieldView,
   } from './fieldImage';
-  import { runFrames, watchVisibility } from './playback';
+  import { DemoPlayer } from './playback.svelte';
   import {
     BOX,
     TfsfSim,
@@ -45,8 +45,6 @@
   let vertices = $state<Point[]>(regularPolygon(DEFAULTS.sides, N));
   let scatteredOnly = $state(true);
   let view = $state<FieldView>('density');
-  let playing = $state(false);
-  let visible = $state(false);
   let time = $state(0);
   let dragging = $state<number | null>(null);
 
@@ -134,6 +132,15 @@
     draw();
   }
 
+  const player = new DemoPlayer({
+    frameMs: FRAME_MS,
+    restart,
+    onFrame: () => {
+      sim.step(STEPS_PER_FRAME);
+      draw();
+    },
+  });
+
   function setSides(count: number) {
     sides = count;
     vertices = regularPolygon(count, N);
@@ -186,12 +193,7 @@
   onMount(() => {
     image = new ImageData(V, V);
     context = canvas.getContext('2d');
-    // Play once on first scroll into view.
-    return watchVisibility(
-      root,
-      (onScreen) => (visible = onScreen),
-      () => (playing = true),
-    );
+    return player.watch(root);
   });
 
   // A new incident wave starts over; the potential's height follows its energy.
@@ -221,17 +223,6 @@
     void view;
     void scatteredOnly;
     untrack(draw);
-  });
-
-  // Only animate while playing and on screen.
-  $effect(() => {
-    if (!playing || !visible) {
-      return;
-    }
-    return runFrames(FRAME_MS, () => {
-      sim.step(STEPS_PER_FRAME);
-      draw();
-    });
   });
 </script>
 
@@ -285,9 +276,7 @@
 
     <div class="side">
       <div class="actions">
-        <button type="button" onclick={() => (playing = !playing)}>
-          {playing ? 'Pause' : 'Play'}
-        </button>
+        <button type="button" onclick={() => player.toggle()}>{player.label}</button>
         <button type="button" onclick={restart}>Restart</button>
         <p class="readout">t = {time.toFixed(0)}</p>
       </div>

@@ -5,8 +5,7 @@
  */
 import { Fft2D, multiplyComplex, waveNumber } from './fft';
 
-export const BOUNDARIES = ['periodic', 'dirichlet', 'neumann', 'absorbing'] as const;
-export type Boundary = (typeof BOUNDARIES)[number];
+export type Boundary = 'periodic' | 'dirichlet' | 'neumann' | 'absorbing';
 export type WallBoundary = Exclude<Boundary, 'absorbing'>;
 
 export interface BoxPacket {

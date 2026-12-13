@@ -4,11 +4,7 @@ Items are confirmed issues unless labelled **High** (priority), **Likely**, **Po
 
 ## Frontend
 
-1. **Cleanup:** `crypto.ts` hand-writes base64url conversion. `Uint8Array.prototype.toBase64({ alphabet: 'base64url', omitPadding: true })` and `Uint8Array.fromBase64` replace it, but only since September 2025 in every major browser, so switching drops File Share for browsers older than that.
-
-## Infrastructure
-
-1. **Minor:** `pnpm audit` reports a KaTeX advisory (low, prototype pollution, fixed in 0.18.2, outside `^0.16`). It doesn't see untrusted input: the vulnerable KaTeX runs only at build time on the project write-ups (the browser gets its CSS, plus Mermaid's own, already patched, 0.18 copy). The bump needs checking that `rehype-katex` accepts 0.18 and the math renders the same.
+1. **Cleanup:** `crypto.ts` hand-writes base64url conversion. `Uint8Array.prototype.toBase64({ alphabet: 'base64url', omitPadding: true })` and `Uint8Array.fromBase64` replace it, but every major browser has had them only since September 2025, so switching now drops File Share for older browsers. Revisit in March 2028, when they become Baseline widely available.
 
 ## Appendix: Non-Issues
 

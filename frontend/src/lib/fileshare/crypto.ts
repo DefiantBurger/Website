@@ -48,7 +48,7 @@ function subtle(): SubtleCrypto {
 }
 
 /** Trimmed and NFC-normalized, so a key typed on different devices derives the same token. */
-export function normalizeAccessKey(accessKey: string): string {
+function normalizeAccessKey(accessKey: string): string {
   return accessKey.trim().normalize('NFC');
 }
 

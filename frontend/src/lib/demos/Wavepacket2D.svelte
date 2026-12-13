@@ -11,7 +11,7 @@
     type FieldPalette,
     type FieldView,
   } from './fieldImage';
-  import { runFrames, watchVisibility } from './playback';
+  import { DemoPlayer } from './playback.svelte';
   import {
     DOUBLE_SLIT,
     SCATTERERS,
@@ -45,8 +45,6 @@
   let barrier = $state(DEFAULTS.barrier);
   let scatterer = $state(DEFAULTS.scatterer);
   let view = $state<FieldView>('density');
-  let playing = $state(false);
-  let visible = $state(false);
   let time = $state(0);
   let remaining = $state(1);
 
@@ -138,14 +136,15 @@
     draw();
   }
 
-  function togglePlay() {
-    if (finished) {
-      restart();
-      playing = true;
-    } else {
-      playing = !playing;
-    }
-  }
+  const player = new DemoPlayer({
+    frameMs: FRAME_MS,
+    finished: () => finished,
+    restart,
+    onFrame: () => {
+      sim.step(STEPS_PER_FRAME);
+      draw();
+    },
+  });
 
   onMount(() => {
     realImage = new ImageData(N, N);
@@ -153,12 +152,7 @@
     realContext = realCanvas.getContext('2d');
     momentumContext = momentumCanvas.getContext('2d');
 
-    // Play once on first scroll into view.
-    return watchVisibility(
-      root,
-      (onScreen) => (visible = onScreen),
-      () => (playing = true),
-    );
+    return player.watch(root);
   });
 
   // Any parameter change starts the packet over. Untracked so a view switch
@@ -179,23 +173,6 @@
   $effect(() => {
     void view;
     untrack(draw);
-  });
-
-  $effect(() => {
-    if (finished) {
-      playing = false;
-    }
-  });
-
-  // Only animate while playing and on screen.
-  $effect(() => {
-    if (!playing || !visible) {
-      return;
-    }
-    return runFrames(FRAME_MS, () => {
-      sim.step(STEPS_PER_FRAME);
-      draw();
-    });
   });
 </script>
 
@@ -227,9 +204,7 @@
   </div>
 
   <div class="actions">
-    <button type="button" onclick={togglePlay}>
-      {finished ? 'Replay' : playing ? 'Pause' : 'Play'}
-    </button>
+    <button type="button" onclick={() => player.toggle()}>{player.label}</button>
     <button type="button" onclick={restart}>Restart</button>
     <p class="readout">
       t = {time.toFixed(0)} · in box: {(remaining * 100).toFixed(1)}%

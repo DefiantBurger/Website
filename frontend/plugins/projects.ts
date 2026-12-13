@@ -21,7 +21,7 @@ const DETAIL_PREFIX = 'virtual:project/';
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Split a file into (YAML frontmatter, Markdown body); files without frontmatter return ({}, text). */
-export function splitFrontmatter(text: string): { meta: Record<string, unknown>; body: string } {
+function splitFrontmatter(text: string): { meta: Record<string, unknown>; body: string } {
   // A CRLF file would otherwise lose its frontmatter.
   text = text.replace(/\r\n/g, '\n');
   const end = text.startsWith('---\n') ? text.indexOf('\n---\n', 3) : -1;

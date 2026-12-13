@@ -12,7 +12,7 @@
     type FieldPalette,
     type FieldView,
   } from './fieldImage';
-  import { runFrames, watchVisibility } from './playback';
+  import { DemoPlayer } from './playback.svelte';
 
   const N = 128;
   // 30 fps, advancing 0.75 time units (one absorbing-box step) per frame; at k0 = 1
@@ -59,8 +59,6 @@
   let sigma = $state(DEFAULTS.sigma);
   let angle = $state(DEFAULTS.angle);
   let view = $state<FieldView>('density');
-  let playing = $state(false);
-  let visible = $state(false);
   let time = $state(0);
   let remaining = $state(1);
 
@@ -128,24 +126,24 @@
     draw();
   }
 
-  function togglePlay() {
-    if (finished) {
-      restart();
-      playing = true;
-    } else {
-      playing = !playing;
-    }
-  }
+  const player = new DemoPlayer({
+    frameMs: FRAME_MS,
+    finished: () => finished,
+    restart,
+    onFrame: () => {
+      clock += FRAME_TIME;
+      absorbing.advanceTo(clock);
+      if (boundary !== 'absorbing') {
+        walls.advanceTo(clock);
+      }
+      draw();
+    },
+  });
 
   onMount(() => {
     image = new ImageData(N, N);
     context = canvas.getContext('2d');
-    // Play once on first scroll into view.
-    return watchVisibility(
-      root,
-      (onScreen) => (visible = onScreen),
-      () => (playing = true),
-    );
+    return player.watch(root);
   });
 
   // A new packet starts over.
@@ -180,27 +178,6 @@
     void view;
     untrack(draw);
   });
-
-  $effect(() => {
-    if (finished) {
-      playing = false;
-    }
-  });
-
-  // Only animate while playing and on screen.
-  $effect(() => {
-    if (!playing || !visible) {
-      return;
-    }
-    return runFrames(FRAME_MS, () => {
-      clock += FRAME_TIME;
-      absorbing.advanceTo(clock);
-      if (boundary !== 'absorbing') {
-        walls.advanceTo(clock);
-      }
-      draw();
-    });
-  });
 </script>
 
 <div class="demo" bind:this={root}>
@@ -220,9 +197,7 @@
 
     <div class="side">
       <div class="actions">
-        <button type="button" onclick={togglePlay}>
-          {finished ? 'Replay' : playing ? 'Pause' : 'Play'}
-        </button>
+        <button type="button" onclick={() => player.toggle()}>{player.label}</button>
         <button type="button" onclick={restart}>Restart</button>
         <p class="readout">
           t = {time.toFixed(0)} · in box: {(remaining * 100).toFixed(1)}%

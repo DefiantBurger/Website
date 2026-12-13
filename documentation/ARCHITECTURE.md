@@ -26,7 +26,7 @@ flowchart LR
 | --- | --- |
 | Frontend | Svelte 5, TypeScript, Vite, custom History API router, unified/remark/rehype Markdown pipeline with KaTeX math (build time), Mermaid |
 | Backend | Flask app factory + one blueprint, Waitress in production; file-share encryption runs in the browser (WebCrypto) |
-| Infrastructure | Terraform, GCE e2-micro (Debian 13), Nginx, systemd, Cloudflare DNS + Tunnel + Managed Transforms, Google Secret Manager, Cloud Storage (release bucket) |
+| Infrastructure | Terraform, GCE e2-micro (Debian 13), Nginx, systemd, Cloudflare (DNS, Tunnel, edge settings, Email Routing), Google Secret Manager, Cloud Storage (release bucket) |
 | CI/CD | GitHub Actions (test; manual package + deploy over IAP SSH with Workload Identity Federation) |
 
 ## Repository Layout

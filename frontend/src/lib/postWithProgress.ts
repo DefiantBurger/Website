@@ -1,6 +1,6 @@
 import { DEFAULT_TIMEOUT_MS, NETWORK_MESSAGE, TIMEOUT_MESSAGE } from './fetchTimeout';
 
-export const STALL_TIMEOUT_MS = 30_000;
+const STALL_TIMEOUT_MS = 30_000;
 export const STALL_MESSAGE = 'The upload stalled. Check your connection and try again.';
 
 export interface ProgressRequestInit {
