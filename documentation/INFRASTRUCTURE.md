@@ -24,7 +24,7 @@ Outputs `github_wif_provider` and `github_deployer_email` are the values for the
 
 The `_dmarc` record comes from enabling DMARC Management (Email → DMARC Management); Terraform reads its `rua` address and sets the policy. `_dmarc` must exist before `plan`, since Terraform looks it up.
 
-Not in Terraform: Cloudflare Email Routing (inbound forwarding only), which owns and locks the MX, SPF, and `cf2024-1._domainkey` records. Provider v5 can import its settings (see [Ideas](./IDEAS.md#email-routing-in-terraform)). If the zone is rebuilt, re-enable it and recreate the routing rules in the dashboard.
+Cloudflare Email Routing (inbound forwarding only) is enabled in Terraform, which on a rebuild adds and locks its MX and SPF records. Its routing rules and destination address stay in the dashboard, to keep the address out of this public repo; if the zone is rebuilt, recreate them there.
 
 ## Secrets
 

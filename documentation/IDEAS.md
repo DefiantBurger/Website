@@ -54,10 +54,6 @@ A weekly scheduled `plan` that keeps one issue open while live infrastructure di
 - Read access to state is read access to the tunnel secret ([Secrets](./INFRASTRUCTURE.md#secrets)), so this identity can leak it, but can't change anything. Rotating the secret recovers.
 - With state access, CI could also render the startup script and shellcheck the `.tftpl` files, which only `just test-infra` does today.
 
-### Email Routing in Terraform
-
-Email Routing is configured in the dashboard today ([Infrastructure](./INFRASTRUCTURE.md#resources)), so a zone rebuild loses it. Import `cloudflare_email_routing_settings` and `cloudflare_email_routing_dns` (both by zone ID) with `import` blocks. The repo is public, so rule destination addresses either go in a tfvars variable or stay in the dashboard.
-
 ### Edge cache for JSON assets
 
 Cloudflare doesn't cache `.json` by default, so each browser's first scheduler visit fetches the catalog (`assets/course_data-<hash>.json`, ~250 KB precompressed) through the tunnel. A Cache Rule for `/assets/*` (a `cloudflare_ruleset` with phase `http_request_cache_settings`; the API token needs Zone → Cache Rules → Edit) would let the edge serve it. The gain is small.

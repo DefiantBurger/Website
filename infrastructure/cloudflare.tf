@@ -209,39 +209,11 @@ resource "cloudflare_dns_record" "dmarc" {
   comment = "No mail is sent from this domain"
 }
 
-# v4 -> v5 renames; the provider upgrades each one's state on the next plan.
-# Safe to delete once an apply has run with v5.
-moved {
-  from = cloudflare_record.website
-  to   = cloudflare_dns_record.website
-}
-
-moved {
-  from = cloudflare_record.www
-  to   = cloudflare_dns_record.www
-}
-
-moved {
-  from = cloudflare_record.caa
-  to   = cloudflare_dns_record.caa
-}
-
-moved {
-  from = cloudflare_record.status
-  to   = cloudflare_dns_record.status
-}
-
-moved {
-  from = cloudflare_record.google_verification
-  to   = cloudflare_dns_record.google_verification
-}
-
-moved {
-  from = cloudflare_record.dmarc
-  to   = cloudflare_dns_record.dmarc
-}
-
-moved {
-  from = cloudflare_managed_headers.website
-  to   = cloudflare_managed_transforms.website
+# Inbound forwarding only. Creating this enables Email Routing, which adds and
+# locks its MX and SPF records. Routing rules stay in the dashboard so the
+# destination address stays out of this public repo.
+# Not cloudflare_email_routing_dns: in v5.29 its Read never fills `name`, and
+# the resulting update calls the endpoint that unlocks those records.
+resource "cloudflare_email_routing_settings" "website" {
+  zone_id = var.cloudflare_zone_id
 }
