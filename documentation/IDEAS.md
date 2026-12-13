@@ -22,15 +22,6 @@ The build already writes `<route>/index.html` for every route (`plugins/routeHtm
 - **Costs:** anything that touches `window`, `localStorage`, or `document` while rendering breaks the build (theme handling, About You, the utilities), so it has to move into `onMount` or be guarded. The browser's render has to match the build's HTML or the page flickers. The theme is the main risk: `index.html`'s inline script applies it before the first paint, but components that read it while rendering (the theme toggle's label) would still differ from the build's. It's also a second render path, which CI's `pnpm build` now covers.
 - **Scope:** start with the static pages (home, about, projects, project detail, contact). Utilities need JS and live data anyway, so they keep the plain shell. Mermaid diagrams stay client-side.
 
-## Utilities
-
-### File Share: QR codes
-
-Show a QR code for the access key, so a file can go from laptop to phone without typing the key.
-
-- Encode the download link (`#key=...`, which the page already opens), so scanning it lists the files.
-- QR encoding is a few hundred lines to write by hand. A small, dependency-free library (e.g. `qrcode-generator`) is a reasonable exception to the no-new-dependencies rule.
-
 ## Infrastructure
 
 ### On-demand staging
@@ -57,10 +48,3 @@ A weekly scheduled `plan` that keeps one issue open while live infrastructure di
 ### Edge cache for JSON assets
 
 Cloudflare doesn't cache `.json` by default, so each browser's first scheduler visit fetches the catalog (`assets/course_data-<hash>.json`, ~250 KB precompressed) through the tunnel. A Cache Rule for `/assets/*` (a `cloudflare_ruleset` with phase `http_request_cache_settings`; the API token needs Zone → Cache Rules → Edit) would let the edge serve it. The gain is small.
-
-### Edge rate limit for uploads
-
-Cloudflare's free plan includes one rate-limiting rule. Pointing it at `/api/fileshare/upload/` (a few requests per IP per 10 s) would drop upload floods at the edge, before they cross the tunnel. It complements Nginx's per-visitor and total caps on concurrent uploads (`limit_conn`), since the edge counts requests, not concurrent ones.
-
-- In Terraform it's a `cloudflare_ruleset` with phase `http_ratelimit`; like `www_redirect`, a zone gets one ruleset per phase. Check the free plan's limits first (it counts by IP only, with short fixed periods and block times) and pick values that fit.
-- The API token needs permission to edit the zone's WAF rules.

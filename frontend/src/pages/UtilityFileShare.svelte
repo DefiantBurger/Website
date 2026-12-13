@@ -13,6 +13,7 @@
   import FilePicker from '../lib/fileshare/components/FilePicker.svelte';
   import FileRows from '../lib/fileshare/components/FileRows.svelte';
   import KeyField from '../lib/fileshare/components/KeyField.svelte';
+  import ShareLink from '../lib/fileshare/components/ShareLink.svelte';
   import UploadProgressBar from '../lib/fileshare/components/UploadProgressBar.svelte';
   import { FileShareController } from '../lib/fileshare/controller.svelte';
   import CopyButton from '../lib/fileshare/components/CopyButton.svelte';
@@ -80,9 +81,7 @@
     {/if}
     <FormMessages error={fs.send.error} success={fs.send.success} quiet />
     {#if fs.uploadedLink}
-      <div class="share-link">
-        <CopyButton text={fs.uploadedLink} label="Copy download link" />
-      </div>
+      <ShareLink link={fs.uploadedLink} />
     {/if}
   </Panel>
 
@@ -114,11 +113,6 @@
 <style>
   .upload {
     width: 100%;
-  }
-
-  .share-link {
-    display: flex;
-    justify-content: flex-end;
   }
 
   .terminal {

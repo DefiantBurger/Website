@@ -34,6 +34,10 @@
   --color-error-fill: color-mix(in srgb, var(--color-error) 8%, transparent);
   --color-success-fill: color-mix(in srgb, var(--color-success) 8%, transparent);
 
+  /* QR codes stay dark on light in both themes: not every scanner reads an inverted code. */
+  --color-qr-dark: #1e2f38;
+  --color-qr-light: #ffffff;
+
   --font-mono: 'Courier New', 'Courier', monospace;
   /* Shared by Shell.svelte (panel height) and App.svelte (room left below the page). */
   --shell-height: min(40vh, 20rem);
@@ -62,6 +66,9 @@
   --color-fill-strong: color-mix(in srgb, var(--color-text-primary) 30%, transparent);
   --color-error-fill: color-mix(in srgb, var(--color-error) 5%, transparent);
   --color-success-fill: color-mix(in srgb, var(--color-success) 5%, transparent);
+
+  --color-qr-dark: #1e2f38;
+  --color-qr-light: #ffffff;
 }
 
 * {

@@ -32,6 +32,7 @@ These are deliberate. Don't report or "fix" them without revisiting the decision
 ### File Share
 
 - Uploads need no login, so anyone can upload, and about a dozen 80 MB uploads (or 1,000 tiny ones) evict everyone's files. The service is for quick, casual sharing, not permanent storage. Files become inaccessible after 10 minutes, which makes hosting malware on it unrealistic.
+- Cloudflare's free rate-limiting rule isn't used on uploads (considered 2026-12). It counts requests per IP in 10 s windows, which only slows a flood of tiny uploads that Nginx's per-visitor limits already slow, and never trips on a few large ones or on several IPs.
 - The upload cap is set in both Nginx (`81M`) and `MAX_FILE_BYTES`. Nginx's config ships through Terraform and Flask's limit with each release, so one shared value would tie a config apply to every deploy that changes it. `test_app.py` fails if Flask's limit stops fitting under Nginx's.
 - Chrome asks before "Download All" saves several files, since each download starts after an `await`. Users expect multiple downloads there, so the prompt is fine.
 - Access keys have no minimum length. Each online guess costs the guesser one PBKDF2 run, and Nginx's per-visitor rate limit is the only other limit; a correct guess also lets someone replace those files. A file is only as secure as the key its owner chooses, which is why the page offers generated keys ([File Share](./UTILITIES.md#file-share)).
