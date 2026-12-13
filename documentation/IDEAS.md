@@ -34,17 +34,6 @@ A second copy of the site at `stage.josephcicalese.com`, in its own GCP project,
 - **Loose ends:** `SITE_ORIGIN` is hardcoded, so on staging, canonical links point to prod (fine) and so does the file-share `curl` command (should use the page's origin). `infrastructure/test/run.sh` renders the startup script through `tf.sh` and needs to point at `prod/`. When it ships, document the layout in Infrastructure and the up/test/down procedure in the Runbook.
 - Staging can't test the zone-wide Cloudflare resources; that would need a second domain.
 
-### Drift detection in CI
-
-A weekly scheduled `plan` that keeps one issue open while live infrastructure differs from the config, like the "Outdated dependencies" issue (`outdated.yaml`). It catches Cloudflare dashboard edits and provider changes between applies. CI never applies; that stays on the operator's machine.
-
-- **Plan output stays out of logs.** The repo is public, so Actions logs are too, and `random_id` attributes aren't marked sensitive. Run `plan -out` with its output discarded, then report only addresses and actions (`terraform show -json` → `resource_changes` and `resource_drift`). Never upload the plan file. Exit code 2 from `-detailed-exitcode` means drift; 1 fails the run.
-- **Its own Workload Identity pool.** Principals are scoped to the pool, and `github-deployer`'s binding matches `attribute.repository`, so a second provider in the existing pool could impersonate the deployer. The new pool's provider accepts `refs/heads/main` and a `terraform-drift` environment only, never PRs (`plan` runs provider code from the checked-out ref).
-- **Read-only GCP roles.** `roles/viewer` misses bucket get, IAP and bucket IAM policies, and WIF pools. Add `iam.securityReviewer`, `iam.workloadIdentityPoolViewer`, a bucket-get role (`storage.bucketViewer` is beta), and bucket-level `storage.objectViewer` on the [state bucket](./INFRASTRUCTURE.md#resources). Run `plan -lock=false`, since the SA can't write the lock. Write-only secret versions don't read their payload on refresh, so no `secretAccessor` is needed beyond the Cloudflare token's secret.
-- **The blocker: the tunnel token.** The `cloudflare_zero_trust_tunnel_cloudflared_token` data source is read on every plan, and Cloudflare's token endpoint requires Tunnel Write. Either give the CI token Tunnel Write (a compromise could delete or reconfigure the tunnel), or build the token in Terraform as `base64encode(jsonencode({a, t, s}))` from the account ID, tunnel ID, and `random_id.tunnel_secret.b64_std`. That's cloudflared's `TunnelToken` format, which matched the endpoint's token when tested (2026-12-09), but Cloudflare doesn't document it. Either way, store the CI token in Secret Manager and pass its name to `tf.sh` through `GSM_CLOUDFLARE_TOKEN_SECRET`.
-- Read access to state is read access to the tunnel secret ([Secrets](./INFRASTRUCTURE.md#secrets)), so this identity can leak it, but can't change anything. Rotating the secret recovers.
-- With state access, CI could also render the startup script and shellcheck the `.tftpl` files, which only `just test-infra` does today.
-
 ### Edge cache for JSON assets
 
 Cloudflare doesn't cache `.json` by default, so each browser's first scheduler visit fetches the catalog (`assets/course_data-<hash>.json`, ~250 KB precompressed) through the tunnel. A Cache Rule for `/assets/*` (a `cloudflare_ruleset` with phase `http_request_cache_settings`; the API token needs Zone → Cache Rules → Edit) would let the edge serve it. The gain is small.
